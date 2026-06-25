@@ -16,6 +16,12 @@ const config = {
       dependencies: ["beachball"],
       packages: ["@lage-run/release-temp"],
     },
+    {
+      // Peer deps must only match each other
+      label: "peer deps",
+      dependencies: ["**"],
+      dependencyTypes: ["peer"],
+    },
   ],
   semverGroups: [
     {
