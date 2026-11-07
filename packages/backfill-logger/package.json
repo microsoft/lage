@@ -27,7 +27,7 @@
     "@types/fs-extra": "^8.0.0"
   },
   "engines": {
-    "node": ">=14"
+    "node": "^24.11.0 || >=26"
   },
   "files": [
     "lib/!(__*)",

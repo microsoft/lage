@@ -4,9 +4,14 @@ const fs = require("fs");
 /** @type {import('beachball').BeachballConfig}*/
 const config = {
   access: "public",
-  groupChanges: true,
   branch: "main",
   commit: false,
+  generateChangelog: "md",
+  // TODO: bring back after v3 release
+  // disallowedChangeTypes: ["major"],
+  groupChanges: true,
+  ignorePatterns: [".*ignore", "eslint.config.js", "jest.config.js", "**/__*/**/*"],
+
   changelog: {
     groups: [
       {
@@ -14,7 +19,7 @@ const config = {
         mainPackageName: "lage",
         include: ["packages/*"],
         // these are not dependencies of lage
-        exclude: ["!packages/backfill", "!packages/cache-github-actions", "!packages/grapher"],
+        exclude: ["packages/backfill", "packages/cache-github-actions", "packages/grapher"],
         changelogPath: "packages/lage",
       },
       {
@@ -24,6 +29,7 @@ const config = {
       },
     ],
   },
+
   hooks: {
     prepublish: (packagePath, name, version, packageInfos) => {
       const { packageJsonPath } = packageInfos[name];
@@ -40,7 +46,5 @@ const config = {
       fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + "\n");
     },
   },
-  ignorePatterns: [".*ignore", "eslint.config.js", "jest.config.js", "**/__*/**/*"],
-  disallowedChangeTypes: ["major"],
 };
 module.exports = config;

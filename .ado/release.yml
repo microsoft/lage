@@ -102,7 +102,7 @@ extends:
 
               - script: |
                   mkdir -p "$PACKED_PACKAGES_PATH"
-                  yarn beachball-v3 publish --config beachball.v3.config.js --no-fetch --no-push --pack-to-path "$PACKED_PACKAGES_PATH"
+                  yarn beachball publish --no-fetch --no-push --pack-to-path "$PACKED_PACKAGES_PATH"
                 displayName: Pack packages
 
               - script: |
@@ -149,7 +149,7 @@ extends:
                 retryCountOnTaskFailure: 1
                 inputs:
                   version: $(nodeVersion).x
-                  checkLatest: false
+                  checkLatest: true
 
               - script: |
                   ls -R "$PACKED_PACKAGES_PATH"
@@ -218,7 +218,7 @@ extends:
                   PERMISSIONS: contents:write
                   CI_OUTPUT_NAME: GITHUB_APP_TOKEN
 
-              - script: yarn beachball-v3 publish --config beachball.v3.config.js --no-fetch --no-publish
+              - script: yarn beachball publish --no-fetch --no-publish
                 displayName: Push package updates
                 condition: and(succeeded(), not(${{ parameters.dryRun }}))
                 env:
