@@ -1,10 +1,15 @@
 // @ts-check
 
-// https://jamiemason.github.io/syncpack/
+// https://syncpack.dev/
 /** @type {import('syncpack').RcFile} */
 const config = {
-  dependencyTypes: ["dev", "prod"],
   versionGroups: [
+    {
+      label: "workspace-tools alias tracks the latest published version",
+      dependencies: ["workspace-tools-npm"],
+      dependencyTypes: ["dev"],
+      isIgnored: true,
+    },
     {
       label: "internal deps use workspace protocol",
       dependencies: ["@lage-run/**", "backfill", "backfill-*"],
