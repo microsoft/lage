@@ -10,6 +10,7 @@
     "packages": [
       "packages/*",
       "release-temp",
+      "packages/glob-hasher-native/*",
       "scripts"
     ]
   },
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@jest/globals": "^30.0.0",
+    "@lage-run/monorepo-scripts": "workspace:^",
     "@microsoft/esrp-npm-release": "^0.1.4",
     "@types/node": "^16.18.3",
     "beachball": "2.66.0",
