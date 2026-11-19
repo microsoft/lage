@@ -1,0 +1,10 @@
+{
+  "extends": "@ms-cloudpack/scripts/tsconfig.legacy-node.json",
+  "include": ["./src"],
+  "compilerOptions": {
+    // This is used by lage, so for now it needs to be compatible with Node 14
+    // (also the reason for the @types/node@14 dev dep)
+    "target": "es2019",
+    "lib": ["es2019"]
+  }
+}

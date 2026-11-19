@@ -1,0 +1,44 @@
+{
+  "name": "@ms-cloudpack/task-reporter",
+  "version": "0.21.7",
+  "description": "Helpers for logging tasks to the console.",
+  "license": "MIT",
+  "type": "module",
+  "types": "./lib/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./lib/index.d.ts",
+      "require": "./lib-commonjs/index.cjs",
+      "import": "./lib/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "scripts": {
+    "api": "cloudpack-scripts api",
+    "build:watch": "cloudpack-scripts build-watch",
+    "build": "cloudpack-scripts build",
+    "build:cjs": "cloudpack-scripts build-cjs",
+    "lint:update": "cloudpack-scripts lint-update",
+    "lint": "cloudpack-scripts lint",
+    "start": "node ./lib/test.js",
+    "test:update": "cloudpack-scripts test-update",
+    "test:watch": "cloudpack-scripts test-watch",
+    "test": "cloudpack-scripts test"
+  },
+  "dependencies": {
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@ms-cloudpack/eslint-plugin-internal": "workspace:^",
+    "@ms-cloudpack/scripts": "workspace:^",
+    "@types/node": "^14.0.0"
+  },
+  "files": [
+    "lib/**/!(*.test.*)",
+    "lib-commonjs/**/!(*.test.*)"
+  ]
+}
