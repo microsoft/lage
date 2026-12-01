@@ -1,4 +1,4 @@
-import { bold, cyan, darkGrey } from "./ansiHelpers.js";
+import { colors } from "./ansiHelpers.js";
 import { getTimestamp } from "./getTimestamp.js";
 
 export type StickyType = "spinning" | "static";
@@ -32,7 +32,7 @@ export class Sticky {
 
     // Increment the spinner index on each access to simulate spinning without the overhead of
     // events and timers
-    const text = `${darkGrey(`[${getTimestamp()}]`)} ${spinCharacters[this._spinnerIndex]} ${bold(cyan(this._text))}`;
+    const text = `${colors.gray(`[${getTimestamp()}]`)} ${spinCharacters[this._spinnerIndex]} ${colors.bold.cyan(this._text)}`;
     this._spinnerIndex = (this._spinnerIndex + 1) % spinCharacters.length;
     return text;
   }

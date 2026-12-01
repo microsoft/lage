@@ -1,27 +1,9 @@
-import _defaultColors, { createColors } from "picocolors";
+import chalk from "chalk";
 import { write } from "./write.js";
-import type { Formatter } from "picocolors/types.js";
-
-export type { Formatter };
 
 export const ansiEscape = "\x1b[";
 
-let isAnsiDisabled =
-  // Include the default color support detection from picocolors, including NO_COLOR env
-  !_defaultColors.isColorSupported || process.argv.includes("--no-color") || process.argv.includes("-n") || !!process.env.JEST_WORKER_ID;
-
-/** Enabled color functions */
-const colors = createColors(true);
-
-/**
- * DO NOT call this except in `TaskReporter`! (otherwise updates won't be respected everywhere)
- *
- * Change whether log functions using ANSI escape codes (such as colors and progress) should be disabled.
- * If disabled, color functions will just return the text passed in.
- */
-export function setAnsiDisabled(disabled: boolean): void {
-  isAnsiDisabled = disabled;
-}
+export const colors = new chalk.Instance({ level: chalk.level });
 
 export function stripAnsi(text: string): string {
   // eslint-disable-next-line no-control-regex -- supposed to match a control character
@@ -82,7 +64,7 @@ export function visibleLineCount(text: string, columns: number): number {
  * Moves the cursor up N lines.
  */
 export function moveUpLines(count = 1): void {
-  if (!isAnsiDisabled && count) {
+  if (colors.level && count) {
     write(`${ansiEscape}${count}A`);
   }
 }
@@ -91,7 +73,7 @@ export function moveUpLines(count = 1): void {
  * Moves the cursor down N lines.
  */
 export function moveDownLines(count = 1): void {
-  if (!isAnsiDisabled && count) {
+  if (colors.level && count) {
     write(`${ansiEscape}${count}B`);
   }
 }
@@ -104,29 +86,31 @@ export function gradient(
   from: readonly [number, number, number] = [255, 0, 0],
   to: readonly [number, number, number] = [255, 165, 0]
 ): string {
-  if (isAnsiDisabled || !text) {
+  if (!colors.level || !text) {
     return text;
   }
 
-  if (text.length === 1) {
+  // Iterate Unicode code points so per-character ANSI codes don't split UTF-16 surrogate pairs (such as emoji).
+  const chars = Array.from(text);
+  if (chars.length === 1) {
     // don't divide by 0, just use the start color
     return gradientChar(text, from[0], from[1], from[2]);
   }
 
   let result = "";
 
-  const stepR = (to[0] - from[0]) / (text.length - 1);
-  const stepG = (to[1] - from[1]) / (text.length - 1);
-  const stepB = (to[2] - from[2]) / (text.length - 1);
+  const stepR = (to[0] - from[0]) / (chars.length - 1);
+  const stepG = (to[1] - from[1]) / (chars.length - 1);
+  const stepB = (to[2] - from[2]) / (chars.length - 1);
 
-  for (let i = 0; i < text.length; i++) {
+  for (let i = 0; i < chars.length; i++) {
     // Compute the rgb values for the current character where the first color should match "from" and the last should
     // match "to", and values in between should be interpolated.
     const r = Math.floor(from[0] + stepR * i);
     const g = Math.floor(from[1] + stepG * i);
     const b = Math.floor(from[2] + stepB * i);
 
-    result += gradientChar(text[i], r, g, b);
+    result += gradientChar(chars[i], r, g, b);
   }
 
   return result;
@@ -141,57 +125,7 @@ function gradientChar(text: string, r: number, g: number, b: number): string {
  * Clears the current line.
  */
 export function clearLine(): void {
-  if (!isAnsiDisabled) {
+  if (colors.level) {
     write(`${ansiEscape}2K`);
   }
 }
-
-/**
- * Wrap a picocolors format function with an `isAnsiDisabled` check.
- *
- * See https://en.wikipedia.org/wiki/ANSI_escape_code#3-bit_and_4-bit for examples of
- * actual colors corresponding to ANSI escapes in various terminals.
- */
-function createColorFunction(formatter: Formatter): Formatter {
-  return (text) => (text === undefined ? "" : isAnsiDisabled ? "" + text : formatter(text));
-}
-
-export const red = createColorFunction(colors.red);
-
-export const lightRed = createColorFunction(colors.redBright);
-
-export const green = createColorFunction(colors.green);
-
-export const lightGreen = createColorFunction(colors.greenBright);
-
-export const yellow = createColorFunction(colors.yellow);
-
-export const lightYellow = createColorFunction(colors.yellowBright);
-
-export const blue = createColorFunction(colors.blue);
-
-export const lightBlue = createColorFunction(colors.blueBright);
-
-export const magenta = createColorFunction(colors.magenta);
-
-export const lightMagenta = createColorFunction(colors.magentaBright);
-
-export const cyan = createColorFunction(colors.cyan);
-
-export const lightCyan = createColorFunction(colors.cyanBright);
-
-/** This uses the "white" code which is usually light grey */
-export const white = createColorFunction(colors.white);
-
-/** This uses the "bright white" code which is is usually white */
-export const lightWhite = createColorFunction(colors.whiteBright);
-
-export const black = createColorFunction(colors.black);
-
-/** This uses the "bright black" code which is usually dark grey */
-export const darkGrey = createColorFunction(colors.gray);
-
-/** This uses the "white" code which is usually light grey */
-export const lightGrey = createColorFunction(colors.white);
-
-export const bold = createColorFunction(colors.bold);

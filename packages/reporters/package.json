@@ -23,8 +23,7 @@
     "@lage-run/scheduler-types": "workspace:^",
     "@lage-run/target-graph": "workspace:^",
     "ansi-regex": "5.0.1",
-    "chalk": "4.1.2",
-    "picocolors": "^1.1.1"
+    "chalk": "4.1.2"
   },
   "devDependencies": {
     "@lage-run/monorepo-scripts": "workspace:^",

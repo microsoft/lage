@@ -1,11 +1,12 @@
 /* eslint-disable no-console -- Exercises the reporter's console interception. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { setStdoutOverride } from "../write.js";
-import { defaultLoggingConfig, noLoggingConfig } from "../loggingConfigs.js";
-import { TaskReporter, type TaskReporterOptions } from "../TaskReporter.js";
-import { setAnsiDisabled, stripAnsi } from "../ansiHelpers.js";
-import { spinCharacters } from "../Sticky.js";
-import { stickyUpdateIntervalMs } from "../Writer.js";
+import chalk from "chalk";
+import { setStdoutOverride } from "../../taskReporter/write.js";
+import { defaultLoggingConfig, noLoggingConfig } from "../../taskReporter/loggingConfigs.js";
+import { TaskReporter, type TaskReporterOptions } from "../../taskReporter/TaskReporter.js";
+import { ansiEscape as esc, colors, stripAnsi } from "../../taskReporter/ansiHelpers.js";
+import { spinCharacters } from "../../taskReporter/Sticky.js";
+import { stickyUpdateIntervalMs } from "../../taskReporter/Writer.js";
 
 const debugLoggingConfig: TaskReporterOptions = {
   ...defaultLoggingConfig,
@@ -83,8 +84,8 @@ describe("TaskReporter", () => {
   });
 
   beforeEach(() => {
-    // mimic the default state in non-test mode
-    setAnsiDisabled(false);
+    jest.replaceProperty(chalk, "level", 1);
+    jest.replaceProperty(colors, "level", 1);
   });
 
   afterEach(() => {
@@ -97,7 +98,6 @@ describe("TaskReporter", () => {
 
   afterAll(() => {
     setStdoutOverride(undefined);
-    setAnsiDisabled(true);
   });
 
   describe("options", () => {
@@ -110,6 +110,29 @@ describe("TaskReporter", () => {
       console.error("hidden error");
       console.warn("new warning");
       expect(getOutput()).toMatch(/^.*warn +new warning$/);
+    });
+
+    it.each([
+      { description: "disabled colors", level: 0 as const },
+      { description: "enabled colors", level: 1 as const },
+    ])("overrides and restores $description without changing shared Chalk", ({ level }) => {
+      jest.replaceProperty(chalk, "level", level);
+
+      reporter = new TaskReporter({ plainTextMode: true, showStarted: true });
+      expect(colors.level).toBe(0);
+      expect(chalk.level).toBe(level);
+      reporter.addTask("plain task");
+      const plainOutput = getOutput({ rawAnsi: true, clear: true });
+      expect(plainOutput).toContain("plain task");
+      expect(plainOutput).toBe(stripAnsi(plainOutput));
+
+      reporter.setOptions({ plainTextMode: false, showStarted: true });
+      expect(colors.level).toBe(level);
+      expect(chalk.level).toBe(level);
+      reporter.addTask("normal task");
+      const normalOutput = getOutput({ rawAnsi: true });
+      expect(normalOutput).toContain("normal task");
+      expect(normalOutput.includes(esc)).toBe(level > 0);
     });
   });
 
@@ -228,7 +251,7 @@ describe("TaskReporter", () => {
       expect(output).toEqual("Summary:\n\n1 task(s) completed, 1 failed");
     });
 
-    it("does not log progress in plainTextMode", async () => {
+    it("does not log progress or ANSI codes in plainTextMode", async () => {
       await doAllLogs({ ...debugLoggingConfig, plainTextMode: true });
 
       const output = getOutput();

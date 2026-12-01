@@ -1768,7 +1768,6 @@ __metadata:
     "@lage-run/test-utilities": "workspace:^"
     ansi-regex: "npm:5.0.1"
     chalk: "npm:4.1.2"
-    picocolors: "npm:^1.1.1"
   languageName: unknown
   linkType: soft
 

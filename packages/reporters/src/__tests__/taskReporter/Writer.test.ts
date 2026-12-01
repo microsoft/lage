@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { Writer, stickyUpdateIntervalMs } from "../Writer.js";
-import { ansiEscape as esc, setAnsiDisabled, stripAnsi } from "../ansiHelpers.js";
-import { setStdoutOverride } from "../write.js";
-import { Sticky } from "../Sticky.js";
+import { Writer, stickyUpdateIntervalMs } from "../../taskReporter/Writer.js";
+import { ansiEscape as esc, colors, stripAnsi } from "../../taskReporter/ansiHelpers.js";
+import { setStdoutOverride } from "../../taskReporter/write.js";
+import { Sticky } from "../../taskReporter/Sticky.js";
 
 describe("Writer", () => {
   const mockWrite = jest.fn();
@@ -43,10 +43,10 @@ describe("Writer", () => {
 
   beforeAll(() => {
     setStdoutOverride({ write: mockWrite, columns: 80 });
-    setAnsiDisabled(false);
   });
 
   beforeEach(() => {
+    jest.replaceProperty(colors, "level", 1);
     jest.useFakeTimers();
     writer = new Writer();
   });
@@ -55,11 +55,11 @@ describe("Writer", () => {
     jest.useRealTimers();
     writer.dispose();
     mockWrite.mockClear();
+    jest.restoreAllMocks();
   });
 
   afterAll(() => {
     setStdoutOverride(undefined);
-    setAnsiDisabled(true);
   });
 
   describe("write", () => {
