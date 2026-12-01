@@ -13,7 +13,6 @@ import type { SchedulerRunSummary } from '@lage-run/scheduler-types';
 import type { Target } from '@lage-run/target-graph';
 import type { TargetRun } from '@lage-run/scheduler-types';
 import type { TargetStatus } from '@lage-run/scheduler-types';
-import { TaskReporterOptions } from '@ms-cloudpack/task-reporter';
 import { Writable } from 'stream';
 
 // Warning: (ae-forgotten-export) The symbol "GroupedReporter" needs to be exported by the entry point index.d.ts
@@ -187,7 +186,7 @@ export class ProgressReporter implements TargetReporter {
         logStream?: Writable;
         taskReporterOptions?: TaskReporterOptions;
     });
-    cleanup(): Promise<void>;
+    cleanup(): void;
     // (undocumented)
     log(entry: MaybeTargetLogEntry): void;
     // (undocumented)
@@ -232,6 +231,33 @@ export interface TargetStatusData extends TargetData {
 }
 
 // @public
+interface TaskReporterLogLevelOptions {
+    showCompleted?: boolean;
+    showConsoleDebug?: boolean;
+    showConsoleError?: boolean;
+    showConsoleInfo?: boolean;
+    showConsoleLog?: boolean;
+    showConsoleWarn?: boolean;
+    showErrors?: boolean;
+    showHeapUsage?: boolean;
+    showPending?: boolean;
+    showProductInfo?: boolean;
+    showStarted?: boolean;
+    showSummary?: boolean;
+    showTaskDetails?: boolean;
+    showTaskExtended?: boolean;
+}
+
+// Warning: (ae-forgotten-export) The symbol "TaskReporterLogLevelOptions" needs to be exported by the entry point index.d.ts
+//
+// @public
+interface TaskReporterOptions extends TaskReporterLogLevelOptions {
+    plainTextMode?: boolean;
+    productName?: string;
+    version?: string;
+}
+
+// @public
 export class VerboseFileLogReporter implements TargetReporter {
     // Warning: (ae-forgotten-export) The symbol "VerboseFileLogReporterOptions" needs to be exported by the entry point index.d.ts
     constructor(options: VerboseFileLogReporterOptions);
@@ -255,6 +281,7 @@ interface VerboseFileLogReporterOptions {
 // Warnings were encountered during analysis:
 //
 // lib/JsonReporter.d.ts:14:9 - (ae-forgotten-export) The symbol "JsonReporterTaskStats" needs to be exported by the entry point index.d.ts
+// lib/ProgressReporter.d.ts:29:9 - (ae-forgotten-export) The symbol "TaskReporterOptions" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

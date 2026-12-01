@@ -1766,7 +1766,6 @@ __metadata:
     "@lage-run/scheduler-types": "workspace:^"
     "@lage-run/target-graph": "workspace:^"
     "@lage-run/test-utilities": "workspace:^"
-    "@ms-cloudpack/task-reporter": "npm:0.21.7"
     ansi-regex: "npm:5.0.1"
     chalk: "npm:4.1.2"
   languageName: unknown
@@ -1909,15 +1908,6 @@ __metadata:
   version: 0.15.1
   resolution: "@microsoft/tsdoc@npm:0.15.1"
   checksum: 10c0/09948691fac56c45a0d1920de478d66a30371a325bd81addc92eea5654d95106ce173c440fea1a1bd5bb95b3a544b6d4def7bb0b5a846c05d043575d8369a20c
-  languageName: node
-  linkType: hard
-
-"@ms-cloudpack/task-reporter@npm:0.21.7":
-  version: 0.21.7
-  resolution: "@ms-cloudpack/task-reporter@npm:0.21.7"
-  dependencies:
-    picocolors: "npm:^1.1.1"
-  checksum: 10c0/41a327dfb7670c3e29062bd083122fb11d3a12e85ec11de6d7980d203f23e1beea4d38aff58a520ba5000628437d93567fcbafa0c151029d19ee7bff65d29202
   languageName: node
   linkType: hard
 

@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@lage-run/reporters",
+      "type": "minor",
+      "dependentChangeType": "patch",
+      "comment": "Merge `@ms-cloudpack/task-reporter` into this package and make `ProgressReporter.cleanup()` synchronous.",
+      "email": "elcraig@microsoft.com"
+    }
+  ]
+}

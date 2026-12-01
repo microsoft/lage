@@ -5,7 +5,7 @@ import type { TargetLogData } from "../types/TargetLogData.js";
 import { createTarget, createSummary } from "./helpers.js";
 import { MemoryStream } from "./MemoryStream.js";
 
-const cloudpackStickyInterval = 250;
+const taskReporterStickyInterval = 250;
 
 describe("ProgressReporter", () => {
   let writer: MemoryStream | undefined;
@@ -23,8 +23,8 @@ describe("ProgressReporter", () => {
     return { writer: _writer, reporter: _reporter };
   }
 
-  afterEach(async () => {
-    await reporter?.cleanup();
+  afterEach(() => {
+    reporter?.cleanup();
     reporter = undefined;
     writer = undefined;
     jest.useRealTimers();
@@ -258,7 +258,7 @@ describe("ProgressReporter", () => {
   });
 
   // This tests the integration of TaskReporter's sticky progress updates
-  it("renders periodic sticky updates on a timer and does not show stickies or cloudpack summary on cleanup", async () => {
+  it("renders periodic sticky updates on a timer and does not show stickies or task summary on cleanup", () => {
     jest.useFakeTimers();
     ({ writer, reporter } = initReporter({ showStickies: true }));
 
@@ -274,7 +274,7 @@ describe("ProgressReporter", () => {
     writer.clearOutput();
 
     // Advance past the default 250ms interval — should trigger a status-only render
-    jest.advanceTimersByTime(cloudpackStickyInterval);
+    jest.advanceTimersByTime(taskReporterStickyInterval);
 
     expect(writer.getOutput()).toMatchInlineSnapshot(`
       "
@@ -301,7 +301,7 @@ describe("ProgressReporter", () => {
     writer.clearOutput();
 
     // Advance again — status line should reflect updated counts
-    jest.advanceTimersByTime(cloudpackStickyInterval);
+    jest.advanceTimersByTime(taskReporterStickyInterval);
 
     expect(writer.getOutput()).toMatchInlineSnapshot(`
       "
@@ -313,7 +313,7 @@ describe("ProgressReporter", () => {
 
     // Complete the second target and advance timers sothe stickies update
     reporter.log({ data: { target: bBuildTarget, status: "success", duration: [10, 0] }, level: LogLevel.verbose, msg: "", timestamp: 0 });
-    jest.advanceTimersByTime(cloudpackStickyInterval);
+    jest.advanceTimersByTime(taskReporterStickyInterval);
     expect(writer.getOutput()).toMatchInlineSnapshot(`
       "[12:34:56] ✓ completed b - build  (1ms)
 
@@ -353,12 +353,12 @@ describe("ProgressReporter", () => {
     writer.clearOutput();
 
     // Advance the timers to ensure sticky updates are cleared
-    jest.advanceTimersByTime(cloudpackStickyInterval);
+    jest.advanceTimersByTime(taskReporterStickyInterval);
     expect(writer.getOutput()).toEqual("");
 
     // Ensure no more writes from TaskReporter on cleanup
-    await reporter.cleanup();
-    jest.advanceTimersByTime(cloudpackStickyInterval);
+    reporter.cleanup();
+    jest.advanceTimersByTime(taskReporterStickyInterval);
     expect(writer.getOutput()).toEqual("");
   });
 });
