@@ -13,7 +13,7 @@ import type { SchedulerRunSummary } from '@lage-run/scheduler-types';
 import type { Target } from '@lage-run/target-graph';
 import type { TargetRun } from '@lage-run/scheduler-types';
 import type { TargetStatus } from '@lage-run/scheduler-types';
-import { TaskReporterOptions } from '@ms-cloudpack/task-reporter';
+import { TaskReporterOptions } from '@lage-run/task-reporter';
 import { Writable } from 'stream';
 
 // Warning: (ae-forgotten-export) The symbol "GroupedReporter" needs to be exported by the entry point index.d.ts
@@ -187,7 +187,7 @@ export class ProgressReporter implements TargetReporter {
         logStream?: Writable;
         taskReporterOptions?: TaskReporterOptions;
     });
-    cleanup(): Promise<void>;
+    cleanup(): void;
     // (undocumented)
     log(entry: MaybeTargetLogEntry): void;
     // (undocumented)

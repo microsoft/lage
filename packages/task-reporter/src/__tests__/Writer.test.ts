@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { Writer, stickyUpdateIntervalMs } from "./Writer.js";
-import { ansiEscape as esc, setAnsiDisabled, stripAnsi } from "./ansiHelpers.js";
-import { setStdoutOverride } from "./write.js";
-import { Sticky } from "./Sticky.js";
+import { Writer, stickyUpdateIntervalMs } from "../Writer.js";
+import { ansiEscape as esc, setAnsiDisabled, stripAnsi } from "../ansiHelpers.js";
+import { setStdoutOverride } from "../write.js";
+import { Sticky } from "../Sticky.js";
 
 describe("Writer", () => {
   const mockWrite = jest.fn();
@@ -12,7 +12,6 @@ describe("Writer", () => {
   const moveUp = (n: number) => `${esc}${n}A`;
   const clearLine = `${esc}2K`;
   const moveDown = (n: number) => `${esc}${n}B`;
-  const fullClear = `${esc}2J${esc}3J${esc}H`;
 
   /**
    * The sequence emitted to clear N sticky lines:
@@ -52,9 +51,9 @@ describe("Writer", () => {
     writer = new Writer();
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     jest.useRealTimers();
-    await writer.dispose();
+    writer.dispose();
     mockWrite.mockClear();
   });
 
@@ -208,43 +207,13 @@ describe("Writer", () => {
     });
   });
 
-  describe("clear", () => {
-    it("clears all lines and cancels pending reprints", () => {
-      writer.setStickies(["sticky"]);
-      writer.write("message");
-      mockWrite.mockClear();
-
-      writer.clear();
-      // clear() emits a full screen + scrollback clear
-      const clearOutput = getOutput({ clear: true });
-      expect(clearOutput).toEqual([fullClear]);
-
-      // No reprints should fire after clear
-      jest.advanceTimersByTime(stickyUpdateIntervalMs * 2);
-      expect(getOutput()).toEqual([]);
-    });
-
-    it("removes saved stickies so subsequent writes do not reprint them", () => {
-      writer.setStickies(["sticky"]);
-      writer.write("before");
-      mockWrite.mockClear();
-
-      writer.clear();
-      mockWrite.mockClear();
-
-      // A write after clear should not include the old sticky
-      writer.write("after");
-      expect(getOutput()).toEqual(["after"]);
-    });
-  });
-
   describe("dispose", () => {
-    it("cancels pending reprints", async () => {
+    it("cancels pending reprints", () => {
       writer.setStickies(["sticky"]);
       writer.write("message");
       mockWrite.mockClear();
 
-      await writer.dispose();
+      writer.dispose();
       jest.advanceTimersByTime(stickyUpdateIntervalMs * 2);
       expect(getOutput()).toEqual([]);
     });

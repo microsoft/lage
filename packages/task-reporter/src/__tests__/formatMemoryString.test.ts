@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatMemoryString } from "./formatMemoryString.js";
+import { formatMemoryString } from "../formatMemoryString.js";
 
 describe("formatMemoryString", () => {
   // Math.log(0) is infinity. Try some other weird things too.

@@ -35,7 +35,7 @@ export interface CompletedTaskReporterTask {
  * Use `reporter.addTask()` to create a new task.
  */
 export class TaskReporterTask extends EventEmitter {
-  readonly name: string;
+  public readonly name: string;
 
   private _result?: TaskReporterTaskResult;
   private _timeStarted?: number;
@@ -57,27 +57,27 @@ export class TaskReporterTask extends EventEmitter {
    * - `"running"` if started but not completed
    * - result status if completed
    */
-  get status(): TaskReporterTaskStatus {
+  public get status(): TaskReporterTaskStatus {
     return this._result?.status || (this._timeStarted ? "running" : "pending");
   }
 
   /** Get the task duration in ms, or undefined if not finished yet */
-  get duration(): number | undefined {
+  public get duration(): number | undefined {
     return this._timeStarted && this._timeEnded ? this._timeEnded - this._timeStarted : undefined;
   }
 
   /** End date, only if completed */
-  get endedAt(): Date | undefined {
+  public get endedAt(): Date | undefined {
     return this._endedAt;
   }
 
   /** Result, only if completed */
-  get result(): Readonly<TaskReporterTaskResult> | undefined {
+  public get result(): Readonly<TaskReporterTaskResult> | undefined {
     return this._result;
   }
 
   /** Start the task and emit the `'start'` event to the TaskReporter. */
-  start(): void {
+  public start(): void {
     this._timeStarted = performance.now();
 
     this._emit("start");
@@ -87,7 +87,7 @@ export class TaskReporterTask extends EventEmitter {
    * Complete the task. No-op if called multiple times.
    * @param result - Task result. If `result.status` is unset, defaults to `'complete'` (success).
    */
-  complete(result?: Partial<TaskReporterTaskResult>): void {
+  public complete(result?: Partial<TaskReporterTaskResult>): void {
     if (this._result) {
       return;
     }
@@ -101,7 +101,7 @@ export class TaskReporterTask extends EventEmitter {
     this._emit("complete", this._result);
   }
 
-  toCompletedJson(): CompletedTaskReporterTask {
+  public toCompletedJson(): CompletedTaskReporterTask {
     const duration = this.duration;
     const endedAt = this.endedAt;
     if (!this._result || !endedAt) {
@@ -117,7 +117,7 @@ export class TaskReporterTask extends EventEmitter {
   }
 
   /** Used by TaskReporter to listen for events */
-  on<K extends keyof TaskEvents>(event: K, listener: (...args: TaskEvents[K]) => void): this {
+  public on<K extends keyof TaskEvents>(event: K, listener: (...args: TaskEvents[K]) => void): this {
     return super.on(event, listener);
   }
 

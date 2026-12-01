@@ -8,12 +8,7 @@ export const ansiEscape = "\x1b[";
 
 let isAnsiDisabled =
   // Include the default color support detection from picocolors, including NO_COLOR env
-  !_defaultColors.isColorSupported ||
-  process.argv.includes("--no-color") ||
-  process.argv.includes("-n") ||
-  // using @ms-cloudpack/environment creates headaches here since this package has to compile to CJS
-  // eslint-disable-next-line no-restricted-properties
-  !!process.env.JEST_WORKER_ID;
+  !_defaultColors.isColorSupported || process.argv.includes("--no-color") || process.argv.includes("-n") || !!process.env.JEST_WORKER_ID;
 
 /** Enabled color functions */
 const colors = createColors(true);
@@ -38,7 +33,7 @@ export function stripAnsi(text: string): string {
  * sequences (which have zero width) and line wrapping at the given column width.
  *
  * NOTE: This does not account for tab characters, because they're relatively uncommon in
- * terminal output and not directly used by Cloudpack. Also doesn't account for wide characters,
+ * terminal output and not directly used by this reporter. Also doesn't account for wide characters,
  * but the heuristic is probably good enough for most cases.
  */
 export function visibleLineCount(text: string, columns: number): number {
@@ -148,15 +143,6 @@ function gradientChar(text: string, r: number, g: number, b: number): string {
 export function clearLine(): void {
   if (!isAnsiDisabled) {
     write(`${ansiEscape}2K`);
-  }
-}
-
-/*
- * Clears the entire screen including scrollback buffer and moves the cursor to the top left.
- */
-export function clearScreen(): void {
-  if (!isAnsiDisabled) {
-    write(`${ansiEscape}2J${ansiEscape}3J${ansiEscape}H`);
   }
 }
 

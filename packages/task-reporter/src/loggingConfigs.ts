@@ -34,24 +34,3 @@ export const defaultLoggingConfig: Required<TaskReporterLogLevelOptions> = {
   showProductInfo: true,
   showSummary: true,
 };
-
-/**
- * Returns a configuration with most reporter visuals enabled, other than extended/debug logging details.
- */
-export const verboseLoggingConfig: Required<TaskReporterLogLevelOptions> = {
-  ...defaultLoggingConfig,
-  showCompleted: true,
-  showStarted: true,
-  showConsoleInfo: true,
-  showTaskDetails: true,
-  showHeapUsage: true,
-};
-
-/**
- * Returns a configuration with all reporter visuals enabled.
- */
-export const debugLoggingConfig: Required<TaskReporterLogLevelOptions> = {
-  ...verboseLoggingConfig,
-  showConsoleDebug: true,
-  showTaskExtended: true,
-};

@@ -1,4 +1,4 @@
-import { gradient } from "@ms-cloudpack/task-reporter";
+import { gradient } from "@lage-run/task-reporter";
 import ansiRegex from "ansi-regex";
 
 /** 80-character divider line */

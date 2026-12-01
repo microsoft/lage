@@ -1,5 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
-import { indent } from "./indent.js";
+import { indent } from "../indent.js";
 
 describe("indent", () => {
   it("indents by specified level", () => {

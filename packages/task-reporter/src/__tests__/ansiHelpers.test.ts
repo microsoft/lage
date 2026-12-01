@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import * as ansi from "./ansiHelpers.js";
-import { ansiEscape as esc, gradient, setAnsiDisabled, stripAnsi, visibleLineCount } from "./ansiHelpers.js";
-import { setStdoutOverride } from "./write.js";
+import * as ansi from "../ansiHelpers.js";
+import { ansiEscape as esc, gradient, setAnsiDisabled, stripAnsi, visibleLineCount } from "../ansiHelpers.js";
+import { setStdoutOverride } from "../write.js";
 
 type AnsiFunction = keyof {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
@@ -29,11 +29,11 @@ describe("ansiHelpers", () => {
     setStdoutOverride(undefined);
   });
 
-  const lineFunctions = ["clearLine", "clearScreen", "moveUpLines", "moveDownLines"] as const;
+  const lineFunctions = ["clearLine", "moveUpLines", "moveDownLines"] as const;
 
   describe("line functions respect ansiDisabled", () => {
     it.each(lineFunctions)("%s", (name) => {
-      const args = name === "clearLine" || name === "clearScreen" ? [] : [1];
+      const args = name === "clearLine" ? [] : [1];
       const func = ansi[name];
 
       setAnsiDisabled(true);

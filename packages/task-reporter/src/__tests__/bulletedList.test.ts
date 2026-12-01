@@ -1,5 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
-import { bulletedList } from "./bulletedList.js";
+import { bulletedList } from "../bulletedList.js";
 
 describe("bulletedList", () => {
   it("bullets a flat array", () => {

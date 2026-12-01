@@ -12,7 +12,6 @@ export class Sticky {
   // Randomize the spinner start index except in tests. This looks better in cases where each
   // sticky might not survive for multiple reprints (so it doesn't repeatedly show the first
   // spinner character and appear "stuck").
-  // eslint-disable-next-line no-restricted-properties -- don't want environment package dependency
   private _spinnerIndex = process.env.JEST_WORKER_ID ? 0 : Math.floor(Math.random() * spinCharacters.length);
   private _text: string;
   private _type: StickyType;

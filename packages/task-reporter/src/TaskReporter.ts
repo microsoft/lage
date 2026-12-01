@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- This reporter intercepts and restores console methods. */
 import { Writer } from "./Writer.js";
 import {
   darkGrey,
@@ -8,7 +9,6 @@ import {
   white,
   bold,
   blue,
-  cyan,
   magenta,
   setAnsiDisabled,
   gradient,
@@ -68,54 +68,9 @@ export interface TaskReporterOptions extends TaskReporterLogLevelOptions {
   version?: string;
 
   /**
-   * Description of the product to display next to the product name.
-   * If it uses ANSI codes, use the function version to ensure plain text mode is respected.
-   */
-  description?: string | (() => string);
-
-  /**
-   * Help message to display.
-   */
-  helpMessage?: string;
-
-  /**
    * Plain text mode. This will disable sticky rendering which requires ansi support.
    */
   plainTextMode?: boolean;
-
-  /**
-   * Log all console output to a file
-   */
-  logFile?: boolean;
-
-  /**
-   * If true, the reporter will track force-shown completed tasks and any non-task console outputs,
-   * and reprint them on `reset()`. (Without this option, `reset()` is a no-op.)
-   * Only relevant when running in an interactive context such as `cloudpack start`.
-   *
-   * WARNING: This option likely needs to be set on initial `TaskReporter` creation, since it's
-   * intended to capture all console outputs from the start of the program.
-   */
-  enableReset?: boolean;
-
-  /**
-   * This will be used as the working directory for the log file.
-   * Required if `logFile` is true.
-   */
-  cwd?: string;
-}
-
-interface TaskReporterCompleteParams {
-  /**
-   * If set, this will be printed instead of the default task summary.
-   * Ignored if `TaskReporterOptions.showSummary` was false.
-   */
-  summary?: string;
-  /**
-   * If true, show the help message after the summary.
-   * Ignored if `TaskReporterOptions.showSummary` was false.
-   */
-  showHelp?: boolean;
 }
 
 /**
@@ -131,14 +86,6 @@ export class TaskReporter {
   private _runningTaskStickies = new Map<TaskReporterTask, Sticky>();
 
   /**
-   * List of tasks that are forced to show and console outputs that are not part of a task.
-   * Only initialized if `options.enableReset` is true, since this is only needed for the reset
-   * functionality of an interactive command (such as `cloudpack start`), and is just a
-   * waste of memory otherwise.
-   */
-  private _savedOutputs: Set<CompletedTaskReporterTask | { message: string; type: ConsoleLogMethod; timestamp: Date }> | undefined;
-
-  /**
    * Delta in heap usage for each task (bytes). Only populated if `options.showHeapUsage` is set.
    * NOTE: These might not be meaningful since multiple tasks can execute in parallel (no way to
    * isolate which task actually used the memory), and we don't know when GC might happen.
@@ -151,7 +98,6 @@ export class TaskReporter {
    */
   private _completed: false | "in-progress" | "completed" = false;
   private _originalConsoleMethods: Record<ConsoleLogMethod, (...args: unknown[]) => void> | undefined;
-  private _ignoredLogMessages: string[] | undefined;
   private _maxHeapSize: number = 0;
   /** Number of completed tasks with each status */
   private _summary: Record<TaskReporterCompleteTaskStatus, number> = {
@@ -178,16 +124,6 @@ export class TaskReporter {
   }
 
   /**
-   * Add a partial string to match on console logging. When found, we ignore the message.
-   */
-  public ignoreLogMessage(partialMatch: string): void {
-    this._ignoredLogMessages ??= [];
-    if (!this._ignoredLogMessages.includes(partialMatch)) {
-      this._ignoredLogMessages.push(partialMatch);
-    }
-  }
-
-  /**
    * Set options. If the product name changes, this will also print the product info.
    */
   public setOptions(options: TaskReporterOptions): void {
@@ -203,28 +139,11 @@ export class TaskReporter {
       setAnsiDisabled(options.plainTextMode);
     }
 
-    if (!!options.enableReset !== !!previousOptions.enableReset) {
-      // Update whether console outputs are saved.
-      this._savedOutputs = options.enableReset ? new Set() : undefined;
-    }
-
-    // Configure log file if it's been specified
-    if (options.logFile == true) {
-      if (!options.cwd) {
-        throw new Error(`TaskReporter logFile is true, but cwd is not provided.`);
-      }
-      this._writer.enableLogFile(options.cwd);
-    }
-
     this._messagePrefixes = getMessagePrefixes();
 
     if (previousOptions.productName !== options.productName) {
       this._reportProductInfo();
     }
-  }
-
-  public getOptions(): Readonly<TaskReporterOptions> {
-    return this._options;
   }
 
   /**
@@ -280,10 +199,6 @@ export class TaskReporter {
       const completedTask = task.toCompletedJson();
       this._reportTaskComplete(completedTask);
 
-      if (taskResult.forceShow) {
-        this._savedOutputs?.add(completedTask);
-      }
-
       const sticky = this._runningTaskStickies.get(task);
 
       if (sticky) {
@@ -309,11 +224,9 @@ export class TaskReporter {
    * Complete reporting: mark all pending tasks as skipped, all running tasks as aborted,
    * clear stickies, and print the summary. Throws an error if called more than once.
    *
-   * NOTE: To dispose associated resources, you must call `reporter.dispose()`.
-   * This is separate since disposal is async, and the reporter may need to complete
-   * synchronously in certain scenarios (such as process exit handling).
+   * Call `reporter.dispose()` separately to restore console methods and cancel pending updates.
    */
-  public complete(params: TaskReporterCompleteParams = {}): void {
+  public complete(): void {
     if (this._completed) {
       throw new Error(`TaskReporter has already completed.`);
     }
@@ -332,13 +245,13 @@ export class TaskReporter {
     this._pendingTasks.clear();
     this._runningTasks.clear();
 
-    this._reportSummary(params);
+    this._reportSummary();
 
     this._completed = "completed";
   }
 
   /** Dispose resources after completion */
-  public async dispose(): Promise<void> {
+  public dispose(): void {
     if (this._originalConsoleMethods) {
       for (const [key, original] of Object.entries(this._originalConsoleMethods)) {
         console[key as ConsoleLogMethod] = original;
@@ -346,12 +259,7 @@ export class TaskReporter {
       this._originalConsoleMethods = undefined;
     }
 
-    await this._writer.dispose();
-  }
-
-  /** Returns whether any tasks have failed (does not consider `console.error`) */
-  public hasErrors(): boolean {
-    return this._summary.fail > 0;
+    this._writer.dispose();
   }
 
   /**
@@ -386,19 +294,16 @@ export class TaskReporter {
       return (...args: unknown[]) => {
         if (this._options[optionName]) {
           const message = args.join(" ");
-          if (!this._ignoredLogMessages?.some((substring) => message.includes(substring))) {
-            // Check if this is a Node.js deprecation warning that should be treated as a warning
-            // instead of an error, even if it came through console.error
-            const finalMethod = this._getEffectiveLogMethod(method, message);
+          // Check if this is a Node.js deprecation warning that should be treated as a warning
+          // instead of an error, even if it came through console.error
+          const finalMethod = this._getEffectiveLogMethod(method, message);
 
-            // Get the option name for the final method to check if it should be shown
-            const finalOptionName = consoleOverrides[finalMethod];
+          // Get the option name for the final method to check if it should be shown
+          const finalOptionName = consoleOverrides[finalMethod];
 
-            // Only proceed if the final method should be shown
-            if (this._options[finalOptionName]) {
-              this._savedOutputs?.add({ message, type: finalMethod, timestamp: new Date() });
-              this._reportMessage(finalMethod, message);
-            }
+          // Only proceed if the final method should be shown
+          if (this._options[finalOptionName]) {
+            this._reportMessage(finalMethod, message);
           }
         }
       };
@@ -408,7 +313,6 @@ export class TaskReporter {
 
     for (const [key, overrideName] of Object.entries(consoleOverrides)) {
       const method = key as ConsoleLogMethod;
-      // eslint-disable-next-line @typescript-eslint/unbound-method
       this._originalConsoleMethods[method] = console[method];
       console[method] = createOverride(overrideName, method);
     }
@@ -419,18 +323,10 @@ export class TaskReporter {
       return;
     }
 
-    const { productName, version, description } = this._options;
+    const { productName, version } = this._options;
 
     if (productName) {
-      this._writer.write(
-        [
-          `\n${gradient(productName)}`,
-          version && `(v${bold(white(version))})`,
-          description && cyan(typeof description === "string" ? description : description()),
-        ]
-          .filter(Boolean)
-          .join(" ") + "\n"
-      );
+      this._writer.write([`\n${gradient(productName)}`, version && `(v${bold(white(version))})`].filter(Boolean).join(" ") + "\n");
     }
   }
 
@@ -478,60 +374,24 @@ export class TaskReporter {
     }
   }
 
-  /**
-   * Clear the screen and reset the reporter.
-   * WARNING: This is a no-op unless `options.enableReset` is set to true.
-   *
-   * If enabled, this will clear the screen and scrollback, then reprint the product info.
-   * Unless `clearOutputs` is true, it will also reprint any console outputs and force-shown tasks.
-   *
-   * @param clearOutputs If true, clears any previous saved outputs.
-   */
-  public reset(clearOutputs?: boolean): void {
-    if (this._options.plainTextMode || !this._savedOutputs) {
-      return;
-    }
-
-    this._writer.clear();
-    this._reportProductInfo();
-
-    if (clearOutputs) {
-      this._savedOutputs?.clear();
-    } else {
-      for (const output of this._savedOutputs) {
-        if ("result" in output) {
-          this._reportTaskComplete(output);
-        } else {
-          this._reportMessage(output.type, output.message, getTimestamp(output.timestamp));
-        }
-      }
-    }
-  }
-
-  private _reportSummary(params: TaskReporterCompleteParams): void {
+  private _reportSummary(): void {
     if (!this._options.showSummary) {
       return;
     }
 
-    if (params.summary !== undefined) {
-      this._writer.write("\n" + params.summary);
-    } else {
-      // Report the final summary of pass/fail/skip/abort
-      // (NOTE: As of writing, none of the commands use this any more; they all pass a custom complete reason.)
-      const summary = this._summary;
-      const summaryMessage = [
-        summary.complete && `${green(summary.complete)} task(s) completed`,
-        summary.fail && `${red(summary.fail)} failed`,
-        summary.abort && `${yellow(summary.abort)} aborted`,
-        summary.skip && `${darkGrey(summary.skip)} skipped`,
-      ]
-        .filter(Boolean)
-        .join(", ");
+    const summary = this._summary;
+    const summaryMessage = [
+      summary.complete && `${green(summary.complete)} task(s) completed`,
+      summary.fail && `${red(summary.fail)} failed`,
+      summary.abort && `${yellow(summary.abort)} aborted`,
+      summary.skip && `${darkGrey(summary.skip)} skipped`,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
-      if (summaryMessage) {
-        this._writer.write("");
-        this._writer.write(`Summary:\n\n${summaryMessage}`);
-      }
+    if (summaryMessage) {
+      this._writer.write("");
+      this._writer.write(`Summary:\n\n${summaryMessage}`);
     }
 
     if (this._options.showHeapUsage) {
@@ -546,10 +406,6 @@ export class TaskReporter {
         this._writer.write(`\nTop heap increments (note that these also include heap usage by other concurrent tasks):\n`);
         this._writer.write(bulletedList(tasksByUsage));
       }
-    }
-
-    if (params.showHelp && this._options.helpMessage) {
-      this._writer.write(this._options.helpMessage);
     }
   }
 

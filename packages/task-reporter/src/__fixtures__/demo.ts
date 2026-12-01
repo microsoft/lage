@@ -1,7 +1,6 @@
-import { bold } from "./ansiHelpers.js";
-import { bulletedList } from "./bulletedList.js";
-import { defaultLoggingConfig } from "./loggingConfigs.js";
-import { TaskReporter } from "./TaskReporter.js";
+import { bulletedList } from "../bulletedList.js";
+import { defaultLoggingConfig } from "../loggingConfigs.js";
+import { TaskReporter } from "../TaskReporter.js";
 
 //const allIntervals: Set<NodeJS.Timer> = [];
 const allTimeouts = new Set<NodeJS.Timeout>();
@@ -34,9 +33,8 @@ function start(): void {
 
   // Set up a task logger:
   const taskReporter = new TaskReporter({
-    productName: `Cloudpack`,
+    productName: `Lage`,
     version: `1.2.3`,
-    description: `running tasks with ${bold(`15`)} workers`,
     ...defaultLoggingConfig,
   });
 
@@ -70,7 +68,7 @@ function start(): void {
             );
 
             if (activeTasks.size === 0) {
-              taskReporter.complete({ summary: "All tasks complete" });
+              taskReporter.complete();
             }
           }, timeToComplete);
         }, timeToStart);
@@ -91,7 +89,7 @@ function start(): void {
   // When ctrl-c is pressed, stop the task logger and print summary.
   process.on("SIGINT", () => {
     try {
-      taskReporter.complete({ summary: "User canceled" });
+      taskReporter.complete();
     } catch (err) {
       console.error("Error during task completion:", err);
     } finally {

@@ -1,10 +1,21 @@
+/* eslint-disable no-console -- Exercises the reporter's console interception. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { setStdoutOverride } from "./write.js";
-import { debugLoggingConfig, defaultLoggingConfig, noLoggingConfig, verboseLoggingConfig } from "./loggingConfigs.js";
-import { TaskReporter, type TaskReporterOptions } from "./TaskReporter.js";
-import { ansiEscape, setAnsiDisabled, stripAnsi } from "./ansiHelpers.js";
-import { spinCharacters } from "./Sticky.ts";
-import { stickyUpdateIntervalMs } from "./Writer.ts";
+import { setStdoutOverride } from "../write.js";
+import { defaultLoggingConfig, noLoggingConfig } from "../loggingConfigs.js";
+import { TaskReporter, type TaskReporterOptions } from "../TaskReporter.js";
+import { setAnsiDisabled, stripAnsi } from "../ansiHelpers.js";
+import { spinCharacters } from "../Sticky.js";
+import { stickyUpdateIntervalMs } from "../Writer.js";
+
+const debugLoggingConfig: TaskReporterOptions = {
+  ...defaultLoggingConfig,
+  showCompleted: true,
+  showStarted: true,
+  showConsoleInfo: true,
+  showTaskDetails: true,
+  showConsoleDebug: true,
+  showTaskExtended: true,
+};
 
 async function wait(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -22,8 +33,6 @@ describe("TaskReporter", () => {
     reporter = new TaskReporter({
       productName: "awesome product",
       version: "1.2.3",
-      helpMessage: "much helpful",
-      description: "test description",
       plainTextMode: false,
       ...extraConfig,
     });
@@ -78,11 +87,12 @@ describe("TaskReporter", () => {
     setAnsiDisabled(false);
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     stdoutWriteOverride.mockClear();
-    await reporter?.dispose();
+    reporter?.dispose();
     reporter = undefined;
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   afterAll(() => {
@@ -93,45 +103,44 @@ describe("TaskReporter", () => {
   describe("options", () => {
     it("overwrites old options on setOptions", () => {
       reporter = new TaskReporter({ showConsoleError: true });
-      expect(reporter.getOptions()).toEqual({ showConsoleError: true });
+      console.error("initial error");
+      expect(getOutput({ clear: true })).toContain("initial error");
 
       reporter.setOptions({ showConsoleWarn: true });
-      expect(reporter.getOptions()).toEqual({ showConsoleWarn: true });
+      console.error("hidden error");
+      console.warn("new warning");
+      expect(getOutput()).toMatch(/^.*warn +new warning$/);
     });
   });
 
   describe("product info", () => {
-    it("logs nothing on creation if no productName is set", async () => {
+    it("logs nothing on creation if no productName is set", () => {
       reporter = new TaskReporter(debugLoggingConfig);
       expect(stdoutWriteOverride).not.toHaveBeenCalled();
       reporter.complete();
-      await reporter.dispose();
+      reporter.dispose();
       stdoutWriteOverride.mockClear();
 
       // other product info is ignored if the name isn't set
       reporter = new TaskReporter({
         ...debugLoggingConfig,
-        helpMessage: "much helpful",
         version: "1.2.3",
-        description: "test description",
       });
       expect(stdoutWriteOverride).not.toHaveBeenCalled();
     });
 
-    it("logs product info on creation if productName is set", async () => {
+    it("logs product info on creation if productName is set", () => {
       reporter = new TaskReporter({ ...debugLoggingConfig, productName: "awesome product" });
       expect(getOutput({ clear: true })).toEqual("awesome product");
       reporter.complete();
-      await reporter.dispose();
+      reporter.dispose();
 
       reporter = new TaskReporter({
         ...debugLoggingConfig,
         productName: "awesome product",
-        helpMessage: "much helpful",
         version: "1.2.3",
-        description: "test description",
       });
-      expect(getOutput()).toEqual("awesome product (v1.2.3) test description");
+      expect(getOutput()).toEqual("awesome product (v1.2.3)");
     });
 
     it("logs product info on productName change", () => {
@@ -139,12 +148,12 @@ describe("TaskReporter", () => {
       reporter.setOptions({ ...debugLoggingConfig, productName: "awesome product" });
       expect(getOutput({ clear: true })).toEqual("awesome product");
 
-      reporter.setOptions({ ...debugLoggingConfig, productName: "new awesomeness", helpMessage: "much helpful" });
+      reporter.setOptions({ ...debugLoggingConfig, productName: "new awesomeness" });
       expect(getOutput()).toEqual("new awesomeness");
     });
   });
 
-  describe("logging configs", () => {
+  describe("logging options", () => {
     it("logs nothing by default", async () => {
       await doAllLogs();
       expect(stdoutWriteOverride).not.toHaveBeenCalled();
@@ -156,10 +165,10 @@ describe("TaskReporter", () => {
     });
 
     // this also checks the timing of logging
-    it("logs all info with debugLoggingConfig", () => {
+    it("logs all info when enabled", () => {
       jest.useFakeTimers();
 
-      reporter = new TaskReporter({ ...debugLoggingConfig, plainTextMode: false, showHeapUsage: false });
+      reporter = new TaskReporter({ ...debugLoggingConfig, plainTextMode: false });
 
       const fooTask = reporter.addTask("foo");
       jest.advanceTimersByTime(stickyUpdateIntervalMs);
@@ -220,7 +229,7 @@ describe("TaskReporter", () => {
     });
 
     it("does not log progress in plainTextMode", async () => {
-      await doAllLogs({ ...debugLoggingConfig, plainTextMode: true, showHeapUsage: false });
+      await doAllLogs({ ...debugLoggingConfig, plainTextMode: true });
 
       const output = getOutput();
       // no ansi codes in output
@@ -232,7 +241,7 @@ describe("TaskReporter", () => {
       // Do a whole snapshot of the plain-text log output since it's more concise.
       // Note that instead of progress spinners, it shows the task starts.
       expect(output).toMatchInlineSnapshot(`
-        "awesome product (v1.2.3) test description
+        "awesome product (v1.2.3)
         [00:00:00] - started   foo
         [00:00:00] - started   bar
         [00:00:00] - debug     test debug log
@@ -255,26 +264,6 @@ describe("TaskReporter", () => {
       `);
     });
 
-    it("respects verboseLoggingConfig", async () => {
-      await doAllLogs({ ...verboseLoggingConfig, plainTextMode: false });
-
-      const output = getOutput();
-      expect(output).not.toContain("bar had a bad day");
-      expect(output).not.toContain("foooooo");
-      expect(output).not.toContain("test debug log");
-      expect(output).toContain("awesome product (v1.2.3) test description");
-      expect(output).toMatch(/completed.*foo - message for foo/);
-      expect(output).toContain("hello foo");
-      expect(output).toMatch(/failed.*bar - message for bar/);
-      expect(output).toContain("bar detailed failure");
-      expect(output).toContain("1 task(s) completed, 1 failed");
-      expect(output).toContain("Summary:");
-      expect(output).toContain("test info log");
-      expect(output).toContain("test log log");
-      expect(output).toContain("test warn log");
-      expect(output).toContain("test error log");
-    });
-
     it("respects defaultLoggingConfig", async () => {
       await doAllLogs({ ...defaultLoggingConfig, plainTextMode: false });
 
@@ -287,12 +276,59 @@ describe("TaskReporter", () => {
       // bar's completion message and details are shown because it failed
       expect(output).toMatch(/failed.*bar - message for bar/);
       expect(output).toContain("bar detailed failure");
-      expect(output).toContain("awesome product (v1.2.3) test description");
+      expect(output).toContain("awesome product (v1.2.3)");
       expect(output).toContain("1 task(s) completed, 1 failed");
       expect(output).toContain("Summary:");
       expect(output).toContain("test log log");
       expect(output).toContain("test warn log");
       expect(output).toContain("test error log");
+    });
+  });
+
+  describe("heap usage", () => {
+    it.each([
+      { description: "unspecified", showHeapUsage: undefined },
+      { description: "disabled", showHeapUsage: false },
+    ])("does not sample heap usage when $description", ({ showHeapUsage }) => {
+      const memoryUsage = jest.spyOn(process, "memoryUsage");
+      reporter = new TaskReporter({ ...defaultLoggingConfig, showHeapUsage });
+
+      reporter.addTask("foo").complete();
+      reporter.complete();
+
+      expect(memoryUsage).not.toHaveBeenCalled();
+      expect(getOutput()).not.toContain("Heap:");
+      expect(getOutput()).not.toContain("Max heap size:");
+      expect(getOutput()).not.toContain("Top heap increments");
+    });
+
+    it("shows current heap usage in live progress when enabled", () => {
+      jest.spyOn(process, "memoryUsage").mockReturnValue({ rss: 0, heapTotal: 0, heapUsed: 1024, external: 0, arrayBuffers: 0 });
+      reporter = new TaskReporter({ showPending: true, showHeapUsage: true, plainTextMode: false });
+
+      reporter.addTask("foo");
+
+      expect(getOutput()).toContain("Heap: 1.000 KB");
+    });
+
+    it("summarizes maximum heap size and task increments in descending order when enabled", () => {
+      let heapUsed = 1024;
+      jest.spyOn(process, "memoryUsage").mockImplementation(() => ({ rss: 0, heapTotal: 0, heapUsed, external: 0, arrayBuffers: 0 }));
+      reporter = new TaskReporter({ showSummary: true, showHeapUsage: true, plainTextMode: true });
+
+      const smallTask = reporter.addTask("small");
+      heapUsed = 2048;
+      smallTask.complete();
+
+      const largeTask = reporter.addTask("large");
+      heapUsed = 6144;
+      largeTask.complete();
+      reporter.complete();
+
+      const output = getOutput();
+      expect(output).toContain("Max heap size: 6.000 KB");
+      expect(output).toContain("Top heap increments");
+      expect(output).toMatch(/large \(4\.000 KB\)\n.*small \(1\.000 KB\)/);
     });
   });
 
@@ -303,19 +339,6 @@ describe("TaskReporter", () => {
       reporter.setOptions({ showConsoleWarn: false });
       console.warn("test warn log 2");
       expect(getOutput().split("\n")).toEqual([expect.stringContaining("test warn log 1")]);
-    });
-
-    it("respects ignored messages", () => {
-      reporter = new TaskReporter(debugLoggingConfig);
-      reporter.ignoreLogMessage("annoying");
-      console.log("some message");
-      console.log("annoying message");
-      console.log("annoying message");
-      console.log("annoying message");
-
-      const output = getOutput();
-      expect(output).toMatch(/^.*log +some message$/);
-      expect(output).not.toContain("annoying message");
     });
 
     it("treats Node.js deprecation warnings as warnings, not errors", () => {
@@ -431,46 +454,12 @@ describe("TaskReporter", () => {
       expect(getOutput()).toContain("Summary:\n\n1 task(s) completed, 1 failed, 1 aborted, 1 skipped");
     });
 
-    it("overwrites default summary with custom summary", () => {
-      reporter = new TaskReporter(debugLoggingConfig);
-      reporter.addTask("foo").complete({ status: "complete" });
-      reporter.addTask("bar").complete({ status: "complete" });
-      reporter.complete({ summary: "custom reason" });
-
-      const output = getOutput();
-      expect(output).toContain("completed foo");
-      expect(output).toContain("completed bar");
-      expect(output).toContain("custom reason");
-      expect(output).not.toContain("Summary");
-      expect(output).not.toMatch(/2 task.* completed/);
-    });
-
-    it("does not log summary if custom summary is an empty string", () => {
-      reporter = new TaskReporter(defaultLoggingConfig);
-      reporter.addTask("foo").complete({ status: "complete", message: "done" });
-      reporter.complete({ summary: "" });
-      expect(getOutput()).not.toContain("Summary");
-    });
-
-    it("logs help message on completion if requested", () => {
-      reporter = new TaskReporter({
-        ...defaultLoggingConfig,
-        helpMessage: "much helpful",
-      });
-      reporter.addTask("foo").complete({ status: "fail" });
-      reporter.complete({ summary: "custom reason", showHelp: true });
-
-      const output = getOutput();
-      expect(output).toContain("much helpful");
-    });
-
     it("does not leak stickies into summary or after complete", () => {
       jest.useFakeTimers();
 
-      reporter = new TaskReporter({ ...debugLoggingConfig, plainTextMode: false, showHeapUsage: false });
+      reporter = new TaskReporter({ ...debugLoggingConfig, plainTextMode: false });
 
       // Start several tasks and let stickies render
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       const tasks = Array.from({ length: 5 }, (_, i) => reporter!.addTask(`task-${i}`));
       jest.advanceTimersByTime(stickyUpdateIntervalMs);
 
@@ -481,10 +470,10 @@ describe("TaskReporter", () => {
 
       // Clear output so far, then complete the reporter and capture just the summary output
       stdoutWriteOverride.mockClear();
-      reporter.complete({ summary: "All done" });
+      reporter.complete();
 
       const summaryOutput = getOutput();
-      expect(summaryOutput).toContain("All done");
+      expect(summaryOutput).toContain("5 task(s) completed");
       expect(summaryOutput).not.toContain("Running:");
       expect(summaryOutput).not.toContain("Idle");
       expect(summaryOutput).not.toMatch(new RegExp(spinCharClass));
@@ -493,78 +482,6 @@ describe("TaskReporter", () => {
       stdoutWriteOverride.mockClear();
       jest.advanceTimersByTime(stickyUpdateIntervalMs * 4);
       expect(getOutput()).toBe("");
-    });
-  });
-
-  describe("reset", () => {
-    beforeEach(() => {
-      setAnsiDisabled(false);
-    });
-
-    it("is a no-op without enableReset", () => {
-      reporter = new TaskReporter({ ...debugLoggingConfig, plainTextMode: false });
-      reporter.addTask("foo").complete({ status: "complete", forceShow: true, message: "done" });
-      stdoutWriteOverride.mockClear();
-
-      reporter.reset();
-      // Use rawAnsi to verify it was actually a no-op
-      expect(getOutput({ rawAnsi: true })).toBe("");
-    });
-
-    it("is a no-op in plainTextMode", () => {
-      reporter = new TaskReporter({ ...debugLoggingConfig, plainTextMode: true, enableReset: true });
-      reporter.addTask("foo").complete({ status: "complete", forceShow: true, message: "done" });
-      stdoutWriteOverride.mockClear();
-
-      reporter.reset();
-      // Use rawAnsi to verify it was actually a no-op
-      expect(getOutput({ rawAnsi: true })).toBe("");
-    });
-
-    it("reprints product info and tracked outputs", () => {
-      reporter = new TaskReporter({
-        ...debugLoggingConfig,
-        plainTextMode: false,
-        enableReset: true,
-        productName: "awesome product",
-        version: "1.2.3",
-      });
-      reporter.addTask("foo").complete({ status: "complete", forceShow: true, message: "done" });
-      console.warn("important warning");
-      stdoutWriteOverride.mockClear();
-
-      reporter.reset();
-
-      const output = getOutput({ rawAnsi: true });
-      // verify it includes the screen clear sequence (Writer verifies more completely)
-      expect(output).toContain(`${ansiEscape}2J`);
-
-      const plainOutput = stripAnsi(output);
-      expect(plainOutput).toContain("awesome product");
-      expect(plainOutput).toMatch(/completed.*foo.*done/);
-      expect(plainOutput).toContain("important warning");
-    });
-
-    it("clears tracked outputs when clearOutputs is true", () => {
-      reporter = new TaskReporter({
-        ...debugLoggingConfig,
-        plainTextMode: false,
-        enableReset: true,
-        productName: "awesome product",
-      });
-      reporter.addTask("foo").complete({ status: "complete", forceShow: true, message: "done" });
-      console.warn("important warning");
-      stdoutWriteOverride.mockClear();
-
-      reporter.reset(true);
-
-      const output = getOutput({ rawAnsi: true });
-      expect(output).toContain(`${ansiEscape}2J`);
-
-      const plainOutput = stripAnsi(output);
-      expect(plainOutput).toContain("awesome product");
-      expect(plainOutput).not.toContain("foo");
-      expect(plainOutput).not.toContain("important warning");
     });
   });
 });

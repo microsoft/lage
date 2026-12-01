@@ -1,44 +1,33 @@
 {
-  "name": "@ms-cloudpack/task-reporter",
-  "version": "0.21.7",
+  "name": "@lage-run/task-reporter",
+  "version": "0.1.0",
   "description": "Helpers for logging tasks to the console.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/microsoft/lage",
+    "directory": "packages/task-reporter"
+  },
+  "homepage": "https://microsoft.github.io/lage/",
   "license": "MIT",
-  "type": "module",
-  "types": "./lib/index.d.ts",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
   "sideEffects": false,
-  "exports": {
-    ".": {
-      "source": "./src/index.ts",
-      "types": "./lib/index.d.ts",
-      "require": "./lib-commonjs/index.cjs",
-      "import": "./lib/index.js"
-    }
-  },
-  "engines": {
-    "node": ">=14.0.0"
-  },
   "scripts": {
-    "api": "cloudpack-scripts api",
-    "build:watch": "cloudpack-scripts build-watch",
-    "build": "cloudpack-scripts build",
-    "build:cjs": "cloudpack-scripts build-cjs",
-    "lint:update": "cloudpack-scripts lint-update",
-    "lint": "cloudpack-scripts lint",
-    "start": "node ./lib/test.js",
-    "test:update": "cloudpack-scripts test-update",
-    "test:watch": "cloudpack-scripts test-watch",
-    "test": "cloudpack-scripts test"
+    "api": "monorepo-scripts api",
+    "build": "yarn types && yarn transpile",
+    "transpile": "monorepo-scripts transpile",
+    "types": "yarn run -T tsc",
+    "test": "yarn run -T jest",
+    "lint": "monorepo-scripts lint"
   },
   "dependencies": {
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
-    "@ms-cloudpack/eslint-plugin-internal": "workspace:^",
-    "@ms-cloudpack/scripts": "workspace:^",
-    "@types/node": "^14.0.0"
+    "@lage-run/monorepo-scripts": "workspace:^"
   },
   "files": [
-    "lib/**/!(*.test.*)",
-    "lib-commonjs/**/!(*.test.*)"
+    "lib/!(__*)",
+    "lib/!(__*)/**"
   ]
 }
