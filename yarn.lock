@@ -3407,7 +3407,7 @@ __metadata:
     fs-extra: "npm:8.1.0"
     globby: "npm:11.1.0"
     p-limit: "npm:3.1.0"
-    tar-fs: "npm:2.1.5"
+    tar-fs: "npm:2.1.6"
   languageName: unknown
   linkType: soft
 
@@ -7819,15 +7819,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar-fs@npm:2.1.5":
-  version: 2.1.5
-  resolution: "tar-fs@npm:2.1.5"
+"tar-fs@npm:2.1.6":
+  version: 2.1.6
+  resolution: "tar-fs@npm:2.1.6"
   dependencies:
     chownr: "npm:^1.1.1"
     mkdirp-classic: "npm:^0.5.2"
     pump: "npm:^3.0.0"
     tar-stream: "npm:^2.1.4"
-  checksum: 10c0/b987429214c3ab3be1f439b4e097dc310acf449c35f355956d801f59ef4cfde3b9827797ab2d2f087ed024e459eedc9b3cd860c9190b86e356ba348ade928684
+  checksum: 10c0/c036d5e8644e40eb48c0541855f261093536a60c7458f5a6a8b49a30b815ed7bc46b1263ec4e3b4b214bbd12857c8c3f605be62e44f5897b226ff4680314ac0c
   languageName: node
   linkType: hard
 
