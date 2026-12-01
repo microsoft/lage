@@ -1765,10 +1765,10 @@ __metadata:
     "@lage-run/monorepo-scripts": "workspace:^"
     "@lage-run/scheduler-types": "workspace:^"
     "@lage-run/target-graph": "workspace:^"
-    "@lage-run/task-reporter": "workspace:^"
     "@lage-run/test-utilities": "workspace:^"
     ansi-regex: "npm:5.0.1"
     chalk: "npm:4.1.2"
+    picocolors: "npm:^1.1.1"
   languageName: unknown
   linkType: soft
 
@@ -1833,15 +1833,6 @@ __metadata:
     mergician: "npm:2.0.2"
     p-limit: "npm:3.1.0"
     workspace-tools: "workspace:^"
-  languageName: unknown
-  linkType: soft
-
-"@lage-run/task-reporter@workspace:^, @lage-run/task-reporter@workspace:packages/task-reporter":
-  version: 0.0.0-use.local
-  resolution: "@lage-run/task-reporter@workspace:packages/task-reporter"
-  dependencies:
-    "@lage-run/monorepo-scripts": "workspace:^"
-    picocolors: "npm:^1.1.1"
   languageName: unknown
   linkType: soft
 

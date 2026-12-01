@@ -1,8 +1,11 @@
 import { LogLevel } from "@lage-run/logger";
 import type { SchedulerRunSummary } from "@lage-run/scheduler-types";
-import { noLoggingConfig, setStdoutOverride, TaskReporter, type TaskReporterOptions, type TaskReporterTask } from "@lage-run/task-reporter";
 import chalk from "chalk";
 import type { Writable } from "stream";
+import { noLoggingConfig } from "./taskReporter/loggingConfigs.js";
+import { setStdoutOverride } from "./taskReporter/write.js";
+import { TaskReporter, type TaskReporterOptions } from "./taskReporter/TaskReporter.js";
+import type { TaskReporterTask } from "./taskReporter/TaskReporterTask.js";
 import { formatHrtime, hrtimeDiff } from "./formatDuration.js";
 import { fancyGradient, formatBytes, formatMemoryUsage, hrLine } from "./formatHelpers.js";
 import { slowestTargetRuns } from "./slowestTargetRuns.js";
@@ -12,7 +15,7 @@ import { isTargetLogEntry, isTargetStatusLogEntry } from "./isTargetLogEntry.js"
 import { isCompletionStatus } from "./isCompletionStatus.js";
 
 /**
- * Shows progress including the names of currently running targets using `@lage-run/task-reporter`.
+ * Shows progress including the names of currently running targets using the internal task reporter.
  * It may be slightly slower than `BasicReporter` (though its performance has been improved substantially
  * with `task-reporter` updates).
  */
@@ -32,7 +35,7 @@ export class ProgressReporter implements TargetReporter {
       logMemory?: boolean;
       /**
        * Stream for output (defaults to process.stdout). If provided, the reporter will also call
-       * the **global** `setStdoutOverride` from `@lage-run/task-reporter` to use this writer.
+       * the **global** `setStdoutOverride` to use this writer.
        */
       logStream?: Writable;
       /** TaskReporter option overrides for testing */
@@ -211,7 +214,7 @@ export class ProgressReporter implements TargetReporter {
 
   /**
    * Complete any remaining tasks (without logging), dispose the TaskReporter, and restore
-   * the default stdout from `@lage-run/task-reporter` if it was overridden.
+   * the default stdout if it was overridden.
    */
   public cleanup(): void {
     try {

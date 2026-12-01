@@ -1,8 +1,0 @@
-{
-  "extends": "@lage-run/monorepo-scripts/config/tsconfig.base.json",
-  "compilerOptions": {
-    "outDir": "./lib",
-    "rootDir": "./src"
-  },
-  "include": ["src"]
-}
