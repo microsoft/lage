@@ -29,16 +29,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@algolia/autocomplete-core@npm:1.19.12":
-  version: 1.19.12
-  resolution: "@algolia/autocomplete-core@npm:1.19.12"
-  dependencies:
-    "@algolia/autocomplete-plugin-algolia-insights": "npm:1.19.12"
-    "@algolia/autocomplete-shared": "npm:1.19.12"
-  checksum: 10c0/b9ac5828225bc829bae4fbff523ac79dd189eba017b9e0cb69421a8782f0a378592fffd534cee0f9a27975dd5a19b28a68cebda823d9ab9148d90cd4d31b8c11
-  languageName: node
-  linkType: hard
-
 "@algolia/autocomplete-core@npm:1.19.13, @algolia/autocomplete-core@npm:^1.19.2":
   version: 1.19.13
   resolution: "@algolia/autocomplete-core@npm:1.19.13"
@@ -65,17 +55,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@algolia/autocomplete-plugin-algolia-insights@npm:1.19.12":
-  version: 1.19.12
-  resolution: "@algolia/autocomplete-plugin-algolia-insights@npm:1.19.12"
-  dependencies:
-    "@algolia/autocomplete-shared": "npm:1.19.12"
-  peerDependencies:
-    search-insights: ">= 1 < 3"
-  checksum: 10c0/4735fbbd646c03771410f36271ebb2f2ee514f342cd2963f54aa62770df1c037653c2544116dc841774870d6ea03cecc689f714673c5d70b8092e58be1a99e61
-  languageName: node
-  linkType: hard
-
 "@algolia/autocomplete-plugin-algolia-insights@npm:1.19.13":
   version: 1.19.13
   resolution: "@algolia/autocomplete-plugin-algolia-insights@npm:1.19.13"
@@ -96,16 +75,6 @@ __metadata:
     "@algolia/client-search": ">= 4.9.1 < 6"
     algoliasearch: ">= 4.9.1 < 6"
   checksum: 10c0/bee8a51fa40ad54bc9d6c8d5f90320dff635445f19e09523be9f51abccc16c5f7f481adc7efa0ae6c85f7527aa789283565f17be7dcf0c39e37e98377ef7106a
-  languageName: node
-  linkType: hard
-
-"@algolia/autocomplete-shared@npm:1.19.12":
-  version: 1.19.12
-  resolution: "@algolia/autocomplete-shared@npm:1.19.12"
-  peerDependencies:
-    "@algolia/client-search": ">= 4.9.1 < 6"
-    algoliasearch: ">= 4.9.1 < 6"
-  checksum: 10c0/bfd617022ce3aaff6db4edf9a2504b355c4383f1ac7a6ca43f4cb07259a69de2d69665dfa8b794ff4dab871a3333c9d297ab0b4f067d1860114b280734714c36
   languageName: node
   linkType: hard
 
