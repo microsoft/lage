@@ -10,6 +10,11 @@ export type ParsedLock = {
   object: {
     [key in string]: LockDependency;
   };
+  /**
+   * The original pnpm lock file document (lockfileVersion 6.0 and above), for exact lookups that the normalized
+   * `object` can't provide, such as `getPnpmImporterDependencies`.
+   */
+  pnpmLockFile?: PnpmLockFile;
 };
 
 /** pnpm `pnpm-lock.yaml` format */

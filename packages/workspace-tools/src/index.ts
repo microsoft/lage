@@ -10,7 +10,8 @@ export * from "./git/index.js";
 export * from "./graph/index.js";
 export { setCachingEnabled } from "./isCachingEnabled.js";
 export { nameAtVersion } from "./lockfile/nameAtVersion.js";
-export { parseLockFile } from "./lockfile/parseLockFile.js";
+export { parseLockFile, parsePnpmLockContent } from "./lockfile/parseLockFile.js";
+export { getPnpmImporterDependencies } from "./lockfile/getPnpmImporterDependencies.js";
 export { queryLockFile } from "./lockfile/queryLockFile.js";
 export type {
   BerryLockFile,

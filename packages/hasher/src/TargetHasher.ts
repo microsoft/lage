@@ -1,7 +1,7 @@
 import type { Logger } from "@lage-run/logger";
 import type { Target } from "@lage-run/target-graph";
-import { resolveExternalDependencies } from "backfill-hasher";
 import { hash } from "glob-hasher";
+import path from "path";
 import {
   createDependencyMap,
   type DependencyMap,
@@ -16,6 +16,7 @@ import { PackageTree } from "./PackageTree.js";
 import { getInputFiles } from "./getInputFiles.js";
 import { hashStrings } from "./hashStrings.js";
 import { globAsyncCached } from "./globAsyncCached.js";
+import { resolveWorkspaceDependencies } from "./resolveWorkspaceDependencies.js";
 
 export interface TargetHasherOptions {
   root: string;
@@ -61,6 +62,7 @@ export class TargetHasher {
   private targetHashes: Record<string, string> = {};
   /** Package metadata and the parsed lockfile are fixed for this hasher's lifetime. */
   private resolvedDependenciesCache = new Map<string, readonly string[]>();
+  private rootDependencies: readonly string[] | undefined;
 
   public dependencyMap: DependencyMap = {
     dependencies: new Map(),
@@ -163,6 +165,7 @@ export class TargetHasher {
     const combinedHashes = [
       // Environmental hashes
       ...Object.values(globalFileHashes),
+      ...this.getRootDependencies(),
       `${target.id}|${JSON.stringify(this.options.cliArgs)}`,
       this.options.cacheKey || "",
 
@@ -187,17 +190,47 @@ export class TargetHasher {
       return cached;
     }
 
-    const { dependencies, devDependencies } = this.packageInfos[packageName];
+    const { dependencies, devDependencies, packageJsonPath } = this.packageInfos[packageName];
     const allDependencies: Record<string, string> = {
       ...dependencies,
       ...devDependencies,
     };
     const internalDeps = Object.keys(allDependencies).filter((dep) => this.packageInfos[dep]);
-    const externalDeps = resolveExternalDependencies(allDependencies, this.packageInfos, this.lockInfo!);
+    const externalDeps = resolveWorkspaceDependencies({
+      root: this.options.root,
+      packageDir: path.dirname(packageJsonPath),
+      dependencies: allDependencies,
+      packageInfos: this.packageInfos,
+      lockInfo: this.lockInfo!,
+    });
     const resolvedDependencies = [...internalDeps, ...externalDeps].sort();
     this.resolvedDependenciesCache.set(packageName, resolvedDependencies);
 
     return resolvedDependencies;
+  }
+
+  /**
+   * Tools installed by the repo root's package.json can affect every package's tasks. pnpm lock files record the
+   * root's resolved versions (importer "."), so include that closure in every package target hash. This keeps
+   * root dependency updates invalidating all targets even when the lock file isn't in `environmentGlob`.
+   */
+  private getRootDependencies(): readonly string[] {
+    if (this.rootDependencies === undefined) {
+      const { root } = this.options;
+      const rootInfo = this.lockInfo?.pnpmLockFile?.importers?.["."] ? getPackageInfo(root) : undefined;
+      this.rootDependencies =
+        rootInfo && !this.packageInfos[rootInfo.name]
+          ? resolveWorkspaceDependencies({
+              root,
+              packageDir: root,
+              dependencies: { ...rootInfo.dependencies, ...rootInfo.devDependencies },
+              packageInfos: this.packageInfos,
+              lockInfo: this.lockInfo!,
+            }).sort()
+          : [];
+    }
+
+    return this.rootDependencies;
   }
 
   private async getEnvironmentGlobHashes(root: string, target: Target): Promise<Record<string, string>> {

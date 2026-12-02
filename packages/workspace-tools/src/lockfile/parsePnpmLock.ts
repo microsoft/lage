@@ -67,6 +67,7 @@ export function parsePnpmLock(yaml: PnpmLockFile): ParsedLock {
   return {
     object,
     type: "success",
+    ...(lockfileVersion >= 6 && lockfileVersion <= 9 && { pnpmLockFile: yaml }),
   };
 }
 

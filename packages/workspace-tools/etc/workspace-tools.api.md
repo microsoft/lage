@@ -285,6 +285,9 @@ interface GetPackagesByFilesOptions {
 export function getParentBranch(cwd: string): string | null;
 
 // @public
+export function getPnpmImporterDependencies(lockFile: PnpmLockFile, importerPath: string): string[] | undefined;
+
+// @public
 export function getRecentCommitMessages(options: GitBranchOptions): string[];
 
 // @public @deprecated (undocumented)
@@ -631,6 +634,7 @@ export type ParsedLock = {
     object: {
         [key in string]: LockDependency;
     };
+    pnpmLockFile?: PnpmLockFile;
 };
 
 // @public (undocumented)
@@ -641,6 +645,9 @@ type ParsedRemoteBranch = {
 
 // @public (undocumented)
 export function parseLockFile(packageRoot: string): Promise<ParsedLock>;
+
+// @public
+export function parsePnpmLockContent(content: string): ParsedLock;
 
 // Warning: (ae-forgotten-export) The symbol "ParseRemoteBranchOptions" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "ParsedRemoteBranch" needs to be exported by the entry point index.d.ts

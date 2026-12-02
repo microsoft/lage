@@ -157,6 +157,73 @@ baz@^3.0.0:
     }
   );
 
+  describe("with a pnpm lock file", () => {
+    /** pnpm 9 lock file where package-a uses foo, package-b uses once, and the root uses tool */
+    function createPnpmLock(params: { wrappyVersion: string; toolVersion: string }) {
+      return `lockfileVersion: '9.0'
+importers:
+  .:
+    devDependencies:
+      tool:
+        specifier: ^1.0.0
+        version: ${params.toolVersion}
+  packages/package-a:
+    dependencies:
+      foo:
+        specifier: ^1.0.0
+        version: 1.0.0
+  packages/package-b:
+    devDependencies:
+      once:
+        specifier: 1.4.0
+        version: 1.4.0
+snapshots:
+  foo@1.0.0: {}
+  once@1.4.0:
+    dependencies:
+      wrappy: ${params.wrappyVersion}
+  wrappy@${params.wrappyVersion}: {}
+  tool@${params.toolVersion}: {}
+`;
+    }
+
+    async function getPnpmHashes(lock: { wrappyVersion: string; toolVersion: string }) {
+      const monorepo = await setupFixture("monorepo-pnpm");
+      monorepo.writeFiles({
+        "package.json": { name: "monorepo-pnpm", version: "0.1.0", private: true, devDependencies: { tool: "^1.0.0" } },
+        "packages/package-a/package.json": { name: "package-a", version: "0.1.0", dependencies: { foo: "^1.0.0" } },
+        "pnpm-lock.yaml": createPnpmLock(lock),
+      });
+      // The lock file isn't an environment input, so only resolved dependencies can change the hashes.
+      const hasher = new TargetHasher({ root: monorepo.root, environmentGlob: [] });
+      await hasher.initialize();
+      const hashes = {
+        a: await hasher.hash({ ...createTarget(monorepo.root, "package-a", "build"), inputs: [] }),
+        b: await hasher.hash({ ...createTarget(monorepo.root, "package-b", "build"), inputs: [] }),
+      };
+      hasher.cleanup();
+      return hashes;
+    }
+
+    it("changes only the hashes of packages whose resolved dependencies changed", async () => {
+      const original = await getPnpmHashes({ wrappyVersion: "1.0.2", toolVersion: "1.0.0" });
+      // once@1.4.0 still has the same package.json range and lock file version; only its dependency changed.
+      const transitiveChange = await getPnpmHashes({ wrappyVersion: "1.0.3", toolVersion: "1.0.0" });
+
+      expect(transitiveChange.a).toEqual(original.a);
+      expect(transitiveChange.b).not.toEqual(original.b);
+      expect(resolveExternalDependencies).not.toHaveBeenCalled();
+    });
+
+    it("changes every package hash when the repo root's resolved dependencies change", async () => {
+      const original = await getPnpmHashes({ wrappyVersion: "1.0.2", toolVersion: "1.0.0" });
+      const rootChange = await getPnpmHashes({ wrappyVersion: "1.0.2", toolVersion: "1.1.0" });
+
+      expect(rootChange.a).not.toEqual(original.a);
+      expect(rootChange.b).not.toEqual(original.b);
+    });
+  });
+
   it("reuses package dependencies without caching prerequisite task hashes", async () => {
     const monorepo = await setupFixture("monorepo-with-deps");
     const hasher = new TargetHasher({ root: monorepo.root, environmentGlob: [] });
