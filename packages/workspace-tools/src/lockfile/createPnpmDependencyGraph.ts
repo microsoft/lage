@@ -1,5 +1,5 @@
 import path from "path";
-import type { PnpmDependencyGraph, PnpmImporterDependencies, PnpmLockFile } from "./types.js";
+import type { LockDependencyGraph, PnpmImporterDependencies, PnpmLockFile } from "./types.js";
 
 type DependencyMap = PnpmImporterDependencies | Record<string, string> | undefined;
 
@@ -7,9 +7,9 @@ type DependencyMap = PnpmImporterDependencies | Record<string, string> | undefin
  * Build the exact dependency graph of a pnpm lockfileVersion 6.0 or 9.0 lock file.
  * Dependency references are converted to lock file keys with the same rules pnpm uses.
  */
-export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersion: number): PnpmDependencyGraph {
+export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersion: number): LockDependencyGraph {
   const getKey = lockfileVersion >= 9 ? getDependencyKeyV9 : getDependencyKeyV6;
-  const graph: PnpmDependencyGraph = { importers: {}, packages: {} };
+  const graph: LockDependencyGraph = { workspaces: {}, packages: {} };
 
   // 9.0 stores dependency edges in `snapshots`. 6.0 stores them in `packages`.
   const entries: Record<
@@ -25,7 +25,7 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
       [importer?.dependencies, importer?.devDependencies, importer?.optionalDependencies],
       getKey
     );
-    graph.importers[importerPath] = {
+    graph.workspaces[importerPath] = {
       dependencies,
       // Link paths are relative to the importer's directory
       links: links.map((link) => path.posix.join(importerPath, link)),

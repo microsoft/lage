@@ -285,12 +285,6 @@ interface GetPackagesByFilesOptions {
 export function getParentBranch(cwd: string): string | null;
 
 // @public
-export function getPnpmImporterDependencies(graph: PnpmDependencyGraph, importerPath: string): {
-    dependencies: string[];
-    missing: string[];
-} | undefined;
-
-// @public
 export function getRecentCommitMessages(options: GitBranchOptions): string[];
 
 // @public @deprecated (undocumented)
@@ -356,6 +350,12 @@ export function getUserEmail(cwd: string): string | null;
 
 // @public
 export function getWorkingTreeChanges(options: GitCommonOptions): string[];
+
+// @public
+export function getWorkspaceDependencies(graph: LockDependencyGraph, workspacePath: string): {
+    dependencies: string[];
+    missing: string[];
+} | undefined;
 
 // @public
 export function getWorkspaceInfos(cwd: string, managerOverride?: WorkspaceManager): WorkspaceInfos | undefined;
@@ -480,6 +480,22 @@ export type LockDependency = {
     version: string;
     dependencies?: Dependencies;
 };
+
+// @public
+export interface LockDependencyGraph {
+    packages: {
+        [key: string]: string[];
+    };
+    workspaces: {
+        [workspacePath: string]: LockGraphWorkspace;
+    };
+}
+
+// @public
+export interface LockGraphWorkspace {
+    dependencies: string[];
+    links: string[];
+}
 
 // @public (undocumented)
 export function nameAtVersion(name: string, version: string): string;
@@ -638,7 +654,7 @@ export type ParsedLock = {
         [key in string]: LockDependency;
     };
     lockFilePath?: string;
-    pnpmGraph?: PnpmDependencyGraph;
+    dependencyGraph?: LockDependencyGraph;
 };
 
 // @public (undocumented)
@@ -667,22 +683,6 @@ type ParseRemoteBranchOptions = GitCommonOptions & {
     branch: string;
     knownRemotes?: string[];
 };
-
-// @public
-export interface PnpmDependencyGraph {
-    importers: {
-        [importerPath: string]: PnpmGraphImporter;
-    };
-    packages: {
-        [key: string]: string[];
-    };
-}
-
-// @public
-export interface PnpmGraphImporter {
-    dependencies: string[];
-    links: string[];
-}
 
 // @public
 export interface PnpmImporter {

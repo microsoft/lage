@@ -13,34 +13,36 @@ export type ParsedLock = {
   /** Absolute path of the lock file, when known (set by `parseLockFile`) */
   lockFilePath?: string;
   /**
-   * Exact pnpm dependency graph, for pnpm lockfileVersion 6.0 and above.
-   * Unlike `object`, this keeps peer dependency and patch variants separate. See `getPnpmImporterDependencies`.
+   * Exact dependency graph, for lock file formats that record one: currently pnpm lockfileVersion 6.0, 9.0 and 13.0.
+   * Unlike `object`, this keeps each distinct install of a package separate, such as pnpm peer dependency and
+   * patch variants. See `getWorkspaceDependencies`.
    */
-  pnpmGraph?: PnpmDependencyGraph;
+  dependencyGraph?: LockDependencyGraph;
 };
 
 /**
- * Exact dependency graph from a pnpm lock file, keyed by pnpm dependency paths such as `foo@1.0.0(react@18.3.1)`
- * (lockfileVersion 9.0) or `/foo@1.0.0(react@18.3.1)` (6.0).
+ * Exact dependency graph from a lock file. Each package key identifies one distinct install of a package, including
+ * its peer dependency and patch variant. The key format depends on the lock file format, so treat keys as opaque.
+ * For pnpm, keys are dependency paths such as `foo@1.0.0(react@18.3.1)`.
  */
-export interface PnpmDependencyGraph {
-  /** Workspace packages, keyed by directory relative to the lock file's directory (`.` or `packages/foo`) */
-  importers: { [importerPath: string]: PnpmGraphImporter };
-  /** Keys of each installed package's `dependencies` and `optionalDependencies`, keyed by the package's key */
+export interface LockDependencyGraph {
+  /** Workspace packages, keyed by directory relative to the lock file's directory, with `/` separators (`.` for the root) */
+  workspaces: { [workspacePath: string]: LockGraphWorkspace };
+  /** Keys of each installed package's dependencies (including optional dependencies), keyed by the package's key */
   packages: { [key: string]: string[] };
 }
 
-/** Dependencies of a pnpm workspace package, from all of its `importers` entry's dependency sections */
-export interface PnpmGraphImporter {
+/** Dependencies of a workspace package in a {@link LockDependencyGraph} */
+export interface LockGraphWorkspace {
   /** Keys of installed (non-workspace) packages */
   dependencies: string[];
-  /** Linked (`link:`) directories, relative to the lock file's directory, usually other workspace packages */
+  /** Linked directories, relative to the lock file's directory, usually other workspace packages */
   links: string[];
 }
 
-/** pnpm `pnpm-lock.yaml` format */
+/** pnpm `pnpm-lock.yaml` format, up to lockfileVersion 9.0 */
 export interface PnpmLockFile {
-  /** Lockfile format version, e.g. `5.4`, `'6.0'` or `'9.0'`. */
+  /** Lockfile format version, e.g. `5.4`, `'6.0'`, `'9.0'` or `'13.0'` (which uses a different format). */
   lockfileVersion?: number | string;
   /** Resolution metadata. In lockfileVersion 6.0 and earlier this also holds dependency edges. */
   packages?: { [name: string]: any };

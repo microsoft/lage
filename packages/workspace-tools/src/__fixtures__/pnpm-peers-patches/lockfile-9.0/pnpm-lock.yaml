@@ -1,0 +1,247 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+catalogs:
+  default:
+    is-even:
+      specifier: 1.0.0
+      version: 1.0.0
+
+patchedDependencies:
+  is-odd@3.0.1: 72e31fc278ef3274e5a79b3cfce20eaffde7c4cdfc3497951ace941ad028232e
+
+importers:
+
+  .:
+    devDependencies:
+      is-number:
+        specifier: 7.0.0
+        version: 7.0.0
+
+  packages/a:
+    dependencies:
+      b:
+        specifier: workspace:*
+        version: link:../b
+      is-even:
+        specifier: 'catalog:'
+        version: 1.0.0
+      is-odd:
+        specifier: 3.0.1
+        version: 3.0.1(patch_hash=72e31fc278ef3274e5a79b3cfce20eaffde7c4cdfc3497951ace941ad028232e)
+      local:
+        specifier: file:../../vendor/local
+        version: file:vendor/local
+      odd-alias:
+        specifier: npm:is-odd@3.0.1
+        version: is-odd@3.0.1(patch_hash=72e31fc278ef3274e5a79b3cfce20eaffde7c4cdfc3497951ace941ad028232e)
+
+  packages/b:
+    dependencies:
+      is-number:
+        specifier: 6.0.0
+        version: 6.0.0
+
+  packages/c:
+    dependencies:
+      react:
+        specifier: 17.0.2
+        version: 17.0.2
+      use-sync-external-store:
+        specifier: 1.2.0
+        version: 1.2.0(react@17.0.2)
+
+  packages/d:
+    dependencies:
+      '@tanstack/react-query':
+        specifier: 4.36.1
+        version: 4.36.1(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+      react:
+        specifier: 18.2.0
+        version: 18.2.0
+      react-dom:
+        specifier: 18.2.0
+        version: 18.2.0(react@18.2.0)
+      use-sync-external-store:
+        specifier: 1.2.0
+        version: 1.2.0(react@18.2.0)
+
+  packages/e:
+    dependencies:
+      c:
+        specifier: workspace:*
+        version: link:../c
+    optionalDependencies:
+      is-buffer:
+        specifier: 2.0.5
+        version: 2.0.5
+
+packages:
+
+  '@tanstack/query-core@4.36.1':
+    resolution: {integrity: sha1-efjBpTnUfIMQQhC+I4iBOnry5SQ=}
+
+  '@tanstack/react-query@4.36.1':
+    resolution: {integrity: sha1-rLWJ+rQIUGDi54ATFkhoyceF5dI=}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0
+      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0
+      react-native: '*'
+    peerDependenciesMeta:
+      react-dom:
+        optional: true
+      react-native:
+        optional: true
+
+  is-buffer@1.1.6:
+    resolution: {integrity: sha1-76ouqdqg16suoTqXsritUf776L4=}
+
+  is-buffer@2.0.5:
+    resolution: {integrity: sha1-68JS5ADSL/jXf6CYiIIaJKZYwZE=}
+    engines: {node: '>=4'}
+
+  is-even@1.0.0:
+    resolution: {integrity: sha1-drUFX7rY0pSoa2qUkBXhyXtxfAY=}
+    engines: {node: '>=0.10.0'}
+
+  is-number@3.0.0:
+    resolution: {integrity: sha1-JP1iAaR4LPUFYcgQJ2r8fRLXEZU=}
+    engines: {node: '>=0.10.0'}
+
+  is-number@6.0.0:
+    resolution: {integrity: sha1-5tFa0x/CYoh8zPIXrl+TFvgbGZU=}
+    engines: {node: '>=0.10.0'}
+
+  is-number@7.0.0:
+    resolution: {integrity: sha1-dTU0W4lnNNX4DE0GxQlVUnoU8Ss=}
+    engines: {node: '>=0.12.0'}
+
+  is-odd@0.1.2:
+    resolution: {integrity: sha1-vFc7XONx7yqtbm9JeZtyvvE5eKc=}
+    engines: {node: '>=0.10.0'}
+
+  is-odd@3.0.1:
+    resolution: {integrity: sha1-ZRAbrzcn1yi2b6YvUM2n8tOYlgE=}
+    engines: {node: '>=4'}
+
+  js-tokens@4.0.0:
+    resolution: {integrity: sha1-GSA/tZmR35jjoocFDUZHzerzJJk=}
+
+  kind-of@3.2.2:
+    resolution: {integrity: sha1-MeohpzS6ubuw8yRm2JOupR5KPGQ=}
+    engines: {node: '>=0.10.0'}
+
+  local@file:vendor/local:
+    resolution: {directory: vendor/local, type: directory}
+
+  loose-envify@1.4.0:
+    resolution: {integrity: sha1-ce5R+nvkyuwaY4OffmgtgTLTDK8=}
+    hasBin: true
+
+  object-assign@4.1.1:
+    resolution: {integrity: sha1-IQmtx5ZYh8/AXLvUQsrIv7s2CGM=}
+    engines: {node: '>=0.10.0'}
+
+  react-dom@18.2.0:
+    resolution: {integrity: sha1-IqrzhwjbJnTtmtoiTKSqcI2CHj0=}
+    peerDependencies:
+      react: ^18.2.0
+
+  react@17.0.2:
+    resolution: {integrity: sha1-0LXMUW0p6z7uOD91tihkz7aAADc=}
+    engines: {node: '>=0.10.0'}
+
+  react@18.2.0:
+    resolution: {integrity: sha1-VVvZhZKIMlX6AN4U8RUakXtdd9U=}
+    engines: {node: '>=0.10.0'}
+
+  scheduler@0.23.2:
+    resolution: {integrity: sha1-QUumSjsoKJLpRM8hCOzAeNEVzcM=}
+
+  use-sync-external-store@1.2.0:
+    resolution: {integrity: sha1-fb79bvP+TnZ6DPXXKHqs+1hGkoo=}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0
+
+snapshots:
+
+  '@tanstack/query-core@4.36.1': {}
+
+  '@tanstack/react-query@4.36.1(react-dom@18.2.0(react@18.2.0))(react@18.2.0)':
+    dependencies:
+      '@tanstack/query-core': 4.36.1
+      react: 18.2.0
+      use-sync-external-store: 1.2.0(react@18.2.0)
+    optionalDependencies:
+      react-dom: 18.2.0(react@18.2.0)
+
+  is-buffer@1.1.6: {}
+
+  is-buffer@2.0.5:
+    optional: true
+
+  is-even@1.0.0:
+    dependencies:
+      is-odd: 0.1.2
+
+  is-number@3.0.0:
+    dependencies:
+      kind-of: 3.2.2
+
+  is-number@6.0.0: {}
+
+  is-number@7.0.0: {}
+
+  is-odd@0.1.2:
+    dependencies:
+      is-number: 3.0.0
+
+  is-odd@3.0.1(patch_hash=72e31fc278ef3274e5a79b3cfce20eaffde7c4cdfc3497951ace941ad028232e):
+    dependencies:
+      is-number: 6.0.0
+
+  js-tokens@4.0.0: {}
+
+  kind-of@3.2.2:
+    dependencies:
+      is-buffer: 1.1.6
+
+  local@file:vendor/local:
+    dependencies:
+      is-even: 1.0.0
+
+  loose-envify@1.4.0:
+    dependencies:
+      js-tokens: 4.0.0
+
+  object-assign@4.1.1: {}
+
+  react-dom@18.2.0(react@18.2.0):
+    dependencies:
+      loose-envify: 1.4.0
+      react: 18.2.0
+      scheduler: 0.23.2
+
+  react@17.0.2:
+    dependencies:
+      loose-envify: 1.4.0
+      object-assign: 4.1.1
+
+  react@18.2.0:
+    dependencies:
+      loose-envify: 1.4.0
+
+  scheduler@0.23.2:
+    dependencies:
+      loose-envify: 1.4.0
+
+  use-sync-external-store@1.2.0(react@17.0.2):
+    dependencies:
+      react: 17.0.2
+
+  use-sync-external-store@1.2.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0
