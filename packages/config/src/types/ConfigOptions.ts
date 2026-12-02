@@ -49,6 +49,11 @@ export interface ConfigOptions {
    * Ignore the `--since` flag when any files matching these repo-relative globs change
    * (including committed and uncommitted changes). Defaults to lage configs and lock files.
    *
+   * If `pnpm-lock.yaml` changes but isn't matched here (or by `ignore`), lage compares each package's
+   * resolved dependencies in the lock file and selects only the packages whose dependencies changed
+   * (plus dependents if enabled). All packages are selected if the repo root's dependencies changed
+   * or the lock files can't be compared.
+   *
    * This is ignored for package selection if `--scope` or `--to` is provided.
    *
    * This does NOT invalidate cached results. Shared inputs should also be listed in
