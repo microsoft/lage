@@ -285,7 +285,10 @@ interface GetPackagesByFilesOptions {
 export function getParentBranch(cwd: string): string | null;
 
 // @public
-export function getPnpmImporterDependencies(lockFile: PnpmLockFile, importerPath: string): string[] | undefined;
+export function getPnpmImporterDependencies(graph: PnpmDependencyGraph, importerPath: string): {
+    dependencies: string[];
+    missing: string[];
+} | undefined;
 
 // @public
 export function getRecentCommitMessages(options: GitBranchOptions): string[];
@@ -634,7 +637,8 @@ export type ParsedLock = {
     object: {
         [key in string]: LockDependency;
     };
-    pnpmLockFile?: PnpmLockFile;
+    lockFilePath?: string;
+    pnpmGraph?: PnpmDependencyGraph;
 };
 
 // @public (undocumented)
@@ -647,7 +651,7 @@ type ParsedRemoteBranch = {
 export function parseLockFile(packageRoot: string): Promise<ParsedLock>;
 
 // @public
-export function parsePnpmLockContent(content: string): ParsedLock;
+export function parsePnpmLockContent(content: string, lockFilePath?: string): ParsedLock;
 
 // Warning: (ae-forgotten-export) The symbol "ParseRemoteBranchOptions" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "ParsedRemoteBranch" needs to be exported by the entry point index.d.ts
@@ -663,6 +667,22 @@ type ParseRemoteBranchOptions = GitCommonOptions & {
     branch: string;
     knownRemotes?: string[];
 };
+
+// @public
+export interface PnpmDependencyGraph {
+    importers: {
+        [importerPath: string]: PnpmGraphImporter;
+    };
+    packages: {
+        [key: string]: string[];
+    };
+}
+
+// @public
+export interface PnpmGraphImporter {
+    dependencies: string[];
+    links: string[];
+}
 
 // @public
 export interface PnpmImporter {
@@ -681,10 +701,15 @@ export type PnpmImporterDependencies = {
 
 // @public
 export interface PnpmLockFile {
+    dependencies?: PnpmImporterDependencies;
+    // (undocumented)
+    devDependencies?: PnpmImporterDependencies;
     importers?: {
         [importerPath: string]: PnpmImporter;
     };
     lockfileVersion?: number | string;
+    // (undocumented)
+    optionalDependencies?: PnpmImporterDependencies;
     packages?: {
         [name: string]: any;
     };

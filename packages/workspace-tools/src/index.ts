@@ -21,6 +21,8 @@ export type {
   NpmSymlinkInfo,
   NpmWorkspacesInfo,
   ParsedLock,
+  PnpmDependencyGraph,
+  PnpmGraphImporter,
   PnpmImporter,
   PnpmImporterDependencies,
   PnpmLockFile,

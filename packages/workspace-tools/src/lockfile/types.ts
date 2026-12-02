@@ -10,12 +10,33 @@ export type ParsedLock = {
   object: {
     [key in string]: LockDependency;
   };
+  /** Absolute path of the lock file, when known (set by `parseLockFile`) */
+  lockFilePath?: string;
   /**
-   * The original pnpm lock file document (lockfileVersion 6.0 and above), for exact lookups that the normalized
-   * `object` can't provide, such as `getPnpmImporterDependencies`.
+   * Exact pnpm dependency graph, for pnpm lockfileVersion 6.0 and above.
+   * Unlike `object`, this keeps peer dependency and patch variants separate. See `getPnpmImporterDependencies`.
    */
-  pnpmLockFile?: PnpmLockFile;
+  pnpmGraph?: PnpmDependencyGraph;
 };
+
+/**
+ * Exact dependency graph from a pnpm lock file, keyed by pnpm dependency paths such as `foo@1.0.0(react@18.3.1)`
+ * (lockfileVersion 9.0) or `/foo@1.0.0(react@18.3.1)` (6.0).
+ */
+export interface PnpmDependencyGraph {
+  /** Workspace packages, keyed by directory relative to the lock file's directory (`.` or `packages/foo`) */
+  importers: { [importerPath: string]: PnpmGraphImporter };
+  /** Keys of each installed package's `dependencies` and `optionalDependencies`, keyed by the package's key */
+  packages: { [key: string]: string[] };
+}
+
+/** Dependencies of a pnpm workspace package, from all of its `importers` entry's dependency sections */
+export interface PnpmGraphImporter {
+  /** Keys of installed (non-workspace) packages */
+  dependencies: string[];
+  /** Linked (`link:`) directories, relative to the lock file's directory, usually other workspace packages */
+  links: string[];
+}
 
 /** pnpm `pnpm-lock.yaml` format */
 export interface PnpmLockFile {
@@ -33,6 +54,10 @@ export interface PnpmLockFile {
    * published `name@version`; their dependency edges are recorded as `{ specifier, version }`.
    */
   importers?: { [importerPath: string]: PnpmImporter };
+  /** Dependencies of a single-project lock file (lockfileVersion 6.0 writes these instead of `importers`) */
+  dependencies?: PnpmImporterDependencies;
+  devDependencies?: PnpmImporterDependencies;
+  optionalDependencies?: PnpmImporterDependencies;
 }
 
 /** A single `importers` entry (one workspace package) in a pnpm lockfile. */

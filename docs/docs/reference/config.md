@@ -24,9 +24,9 @@ const config = {
     // folders must end with **/*). This should include any repo-wide configs or scripts that
     // are outside a package but could invalidate previous output. Including the lock file is
     // optional--lage hashes each package's resolved external dependencies. For pnpm, this uses
-    // the exact installed versions (including peer and patch variants) plus the repo root's
-    // dependencies. For other package managers, it isn't entirely reliable, especially for
-    // peerDependencies.
+    // the exact installed versions (including peer and patch variants) of the package, the workspace
+    // packages it depends on, and the repo root. For other package managers, it isn't entirely
+    // reliable, especially for peerDependencies.
     environmentGlob: ["package.json", "yarn.lock", "lage.config.js"]
   }
 };

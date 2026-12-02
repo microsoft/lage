@@ -1,3 +1,4 @@
+import { createPnpmDependencyGraph } from "./createPnpmDependencyGraph.js";
 import { nameAtVersion } from "./nameAtVersion.js";
 import {
   type Dependencies,
@@ -67,7 +68,8 @@ export function parsePnpmLock(yaml: PnpmLockFile): ParsedLock {
   return {
     object,
     type: "success",
-    ...(lockfileVersion >= 6 && lockfileVersion <= 9 && { pnpmLockFile: yaml }),
+    ...(lockfileVersion >= 6 &&
+      lockfileVersion <= 9 && { pnpmGraph: createPnpmDependencyGraph(yaml, lockfileVersion) }),
   };
 }
 
