@@ -1,20 +1,20 @@
-import { resolveWorkspaceDependencies } from "@lage-run/hasher";
+import { resolveRootDependencies, resolveWorkspaceDependencies, type ResolvedDependencies } from "@lage-run/hasher";
 import type { TargetLogger } from "@lage-run/reporters";
 import fs from "fs";
 import path from "path";
-import { getDefaultRemoteBranch, getFileFromRef, getPackageInfo, git, type PackageInfos, parsePnpmLockContent } from "workspace-tools";
+import { getDefaultRemoteBranch, getFileFromRef, git, type PackageInfos, type ParsedLock, parsePnpmLockContent } from "workspace-tools";
 
 /** Lock file handled by {@link getLockfileChangedPackages}, relative to the repo root */
 export const pnpmLockfile = "pnpm-lock.yaml";
 
 /**
- * Compare each workspace package's resolved external dependencies (including transitive ones) in `pnpm-lock.yaml`
- * between the merge base with `since` and the working tree. This uses the same dependency resolution as the cache
- * hasher, so the selected packages match the packages whose cache keys change.
+ * Compare each workspace package's resolved external dependencies (including transitive ones and those of linked
+ * workspace packages) in `pnpm-lock.yaml` between the merge base with `since` and the working tree. This uses the
+ * same dependency resolution as the cache hasher, so the selected packages match the packages whose cache keys change.
  *
  * @returns Names of packages whose resolved dependencies changed, or `undefined` if all packages should be
  * considered changed: the repo root's dependencies changed (they're available to every package), or the lock
- * file couldn't be compared (added, deleted, unreadable, or unparseable).
+ * file couldn't be compared (added, deleted, unreadable, unparseable, or older than lockfileVersion 6.0).
  */
 export function getLockfileChangedPackages(params: {
   root: string;
@@ -38,23 +38,36 @@ export function getLockfileChangedPackages(params: {
       return undefined;
     }
 
-    const baseLock = parsePnpmLockContent(baseContent);
-    const currentLock = parsePnpmLockContent(fs.readFileSync(lockfilePath, "utf8"));
+    const baseLock = parsePnpmLockContent(baseContent, lockfilePath);
+    const currentLock = parsePnpmLockContent(fs.readFileSync(lockfilePath, "utf8"), lockfilePath);
+    if (!baseLock.pnpmGraph || !currentLock.pnpmGraph) {
+      logger.verbose(`${pnpmLockfile} is older than lockfileVersion 6.0, so all packages are considered changed`);
+      return undefined;
+    }
 
-    const hasChanged = (packageDir: string, dependencies: Record<string, string>): boolean => {
-      const resolve = (lockInfo: typeof baseLock) =>
-        resolveWorkspaceDependencies({ root, packageDir, dependencies, packageInfos, lockInfo }).sort().join("\n");
-      return resolve(baseLock) !== resolve(currentLock);
+    // Packages whose dependencies the lock file doesn't fully describe are considered changed (as in the cache hasher)
+    const hasChanged = (resolve: (lockInfo: ParsedLock) => ResolvedDependencies): boolean => {
+      const [base, current] = [resolve(baseLock), resolve(currentLock)];
+      return !base.complete || !current.complete || base.dependencies.join("\n") !== current.dependencies.join("\n");
     };
 
-    const rootInfo = getPackageInfo(root);
-    if (rootInfo && !packageInfos[rootInfo.name] && hasChanged(root, { ...rootInfo.dependencies, ...rootInfo.devDependencies })) {
+    if (hasChanged((lockInfo) => resolveRootDependencies({ root, lockInfo }))) {
       logger.verbose(`Repo root dependencies changed in ${pnpmLockfile}, so all packages are considered changed`);
       return undefined;
     }
 
     const changedPackages = Object.entries(packageInfos)
-      .filter(([, info]) => hasChanged(path.dirname(info.packageJsonPath), { ...info.dependencies, ...info.devDependencies }))
+      .filter(([, info]) =>
+        hasChanged((lockInfo) =>
+          resolveWorkspaceDependencies({
+            root,
+            packageDir: path.dirname(info.packageJsonPath),
+            dependencies: { ...info.dependencies, ...info.devDependencies },
+            packageInfos,
+            lockInfo,
+          })
+        )
+      )
       .map(([name]) => name);
     logger.verbose(`Packages with changed dependencies in ${pnpmLockfile}: ${changedPackages.join(",") || "(none)"}`);
     return changedPackages;

@@ -4,10 +4,10 @@ import { Monorepo } from "@lage-run/test-utilities";
 import { addGitObserver, getPackageInfos, type GitObserver } from "workspace-tools";
 import { getLockfileChangedPackages } from "../filter/getLockfileChangedPackages.js";
 
-/** pnpm 9 lock file where a uses foo (which uses bar), b uses a, and the root uses tool */
-function createPnpmLock(params: { barVersion?: string; toolVersion?: string } = {}) {
-  const { barVersion = "2.0.0", toolVersion = "1.0.0" } = params;
-  return `lockfileVersion: '9.0'
+/** pnpm 9 lock file where a uses foo (which uses bar), b links to a, and the root uses tool */
+function createPnpmLock(params: { barVersion?: string; toolVersion?: string; lockfileVersion?: string } = {}) {
+  const { barVersion = "2.0.0", toolVersion = "1.0.0", lockfileVersion = "9.0" } = params;
+  return `lockfileVersion: '${lockfileVersion}'
 importers:
   .:
     devDependencies:
@@ -87,9 +87,9 @@ describe("getLockfileChangedPackages", () => {
     await initMonorepo("lockfileChanges-workingTree");
     monorepo!.writeFiles({ "pnpm-lock.yaml": createPnpmLock({ barVersion: "2.0.1" }) });
 
-    // b depends on a, but its own resolved dependencies didn't change (dependents are added by the caller)
+    // b links to a, so a's dependencies are part of b's resolved dependencies
     const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD", expectGitCalls: 2 });
-    expect(packages).toEqual(["a"]);
+    expect(packages).toEqual(["a", "b"]);
   });
 
   it("compares committed lock file changes", async () => {
@@ -97,7 +97,16 @@ describe("getLockfileChangedPackages", () => {
     monorepo!.commitFiles({ "pnpm-lock.yaml": createPnpmLock({ barVersion: "2.0.1" }) });
 
     const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD~1" });
-    expect(packages).toEqual(["a"]);
+    expect(packages).toEqual(["a", "b"]);
+  });
+
+  it("considers a package changed when the lock file doesn't fully describe its dependencies", async () => {
+    const lockWithoutB = createPnpmLock().replace(/ {2}packages\/b:\n( {4}.*\n)+/, "");
+    await initMonorepo("lockfileChanges-incomplete", lockWithoutB);
+    monorepo!.writeFiles({ "pnpm-lock.yaml": lockWithoutB + "\nignoredOptionalDependencies:\n  - fsevents\n" });
+
+    const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD" });
+    expect(packages).toEqual(["b"]);
   });
 
   it("returns no packages when no resolved dependencies changed", async () => {
@@ -118,6 +127,12 @@ describe("getLockfileChangedPackages", () => {
 
   it.each<{ desc: string; baseLockFile: string | null; currentLockFile: string; expectWarning: boolean }>([
     { desc: "the lock file was added", baseLockFile: null, currentLockFile: createPnpmLock(), expectWarning: false },
+    {
+      desc: "the lock file is older than lockfileVersion 6.0",
+      baseLockFile: createPnpmLock({ lockfileVersion: "5.4" }),
+      currentLockFile: createPnpmLock({ lockfileVersion: "5.4", barVersion: "2.0.1" }),
+      expectWarning: false,
+    },
     { desc: "the lock file can't be parsed", baseLockFile: createPnpmLock(), currentLockFile: "importers: [", expectWarning: true },
   ])("considers all packages changed when $desc", async ({ baseLockFile, currentLockFile, expectWarning }) => {
     await initMonorepo("lockfileChanges-unavailable", baseLockFile);
