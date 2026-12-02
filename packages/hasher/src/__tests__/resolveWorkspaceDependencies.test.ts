@@ -1,17 +1,18 @@
 import { describe, expect, it } from "@jest/globals";
 import path from "path";
 import { parsePnpmLockContent, type PackageInfos, type ParsedLock } from "workspace-tools";
-import { resolveWorkspaceDependencies } from "../resolveWorkspaceDependencies.js";
+import { resolveRootDependencies, resolveWorkspaceDependencies } from "../resolveWorkspaceDependencies.js";
 
 describe("resolveWorkspaceDependencies", () => {
   const root = path.resolve("/repo");
   const packageInfos = {} as PackageInfos;
 
-  it("uses the pnpm importer entry for the package directory, ignoring package.json ranges", () => {
-    const lockInfo = parsePnpmLockContent(`
+  function createLock(params: { importerPath: string; lockFilePath?: string; omitBar?: boolean }): ParsedLock {
+    const lockInfo = parsePnpmLockContent(
+      `
 lockfileVersion: '9.0'
 importers:
-  packages/a:
+  ${params.importerPath}:
     dependencies:
       foo:
         specifier: 'catalog:'
@@ -19,37 +20,74 @@ importers:
 snapshots:
   foo@1.0.0(react@18.0.0):
     dependencies:
-      react: 18.0.0
-  react@18.0.0: {}
-`);
+      bar: 2.0.0
+${params.omitBar ? "" : "  bar@2.0.0: {}"}
+`,
+      params.lockFilePath
+    );
+    return lockInfo;
+  }
 
-    expect(
-      resolveWorkspaceDependencies({
-        root,
-        packageDir: path.join(root, "packages/a"),
-        dependencies: { foo: "catalog:" },
-        packageInfos,
-        lockInfo,
-      })
-    ).toEqual(["foo@1.0.0(react@18.0.0)", "react@18.0.0"]);
+  function resolve(lockInfo: ParsedLock, packageDir = path.join(root, "packages/a")) {
+    return resolveWorkspaceDependencies({ root, packageDir, dependencies: { foo: "catalog:" }, packageInfos, lockInfo });
+  }
+
+  it("uses the package's pnpm importer entry, ignoring package.json ranges", () => {
+    expect(resolve(createLock({ importerPath: "packages/a" }))).toEqual({
+      dependencies: ["bar@2.0.0", "foo@1.0.0(react@18.0.0)"],
+      complete: true,
+    });
   });
 
-  it.each<{ desc: string; lockInfo: ParsedLock }>([
+  it.each([
     {
-      desc: "lock files without importer entries",
-      lockInfo: {
-        type: "success",
-        object: { "foo@^1.0.0": { version: "1.2.3", dependencies: { bar: "^2.0.0" } }, "bar@^2.0.0": { version: "2.3.4" } },
-      },
+      desc: "the lock file's directory, above the lage root",
+      importerPath: "sub/packages/a",
+      lockFile: "../pnpm-lock.yaml",
+      packageDir: "packages/a",
     },
+    // Rush runs pnpm in common/temp, but keeps the lock file in common/config/rush
     {
-      desc: "packages missing from the pnpm importers",
-      lockInfo: {
-        ...parsePnpmLockContent("lockfileVersion: '9.0'\nimporters:\n  packages/other: {}\n"),
-        object: { "foo@^1.0.0": { version: "1.2.3" } },
-      },
+      desc: "common/temp for Rush",
+      importerPath: "../../packages/a",
+      lockFile: "common/config/rush/pnpm-lock.yaml",
+      packageDir: "packages/a",
     },
-  ])("falls back to package.json ranges for $desc", ({ lockInfo }) => {
+  ])("finds importers relative to $desc", ({ importerPath, lockFile, packageDir }) => {
+    const lageRoot = path.join(root, "sub");
+    const lockInfo = createLock({ importerPath, lockFilePath: path.join(lageRoot, lockFile) });
+
+    const resolved = resolveWorkspaceDependencies({
+      root: lageRoot,
+      packageDir: path.join(lageRoot, packageDir),
+      dependencies: {},
+      packageInfos,
+      lockInfo,
+    });
+
+    expect(resolved.complete).toBe(true);
+  });
+
+  it("finds no root dependencies for Rush, where pnpm doesn't install the repo root", () => {
+    // The "." importer is common/temp
+    const lockInfo = createLock({ importerPath: ".", lockFilePath: path.join(root, "common/config/rush/pnpm-lock.yaml") });
+
+    expect(resolveRootDependencies({ root, lockInfo })).toEqual({ dependencies: [], complete: true });
+  });
+
+  it.each([
+    { desc: "the package isn't in the lock file", lockInfo: createLock({ importerPath: "packages/other" }) },
+    { desc: "a dependency key isn't in the lock file", lockInfo: createLock({ importerPath: "packages/a", omitBar: true }) },
+  ])("is incomplete when $desc", ({ lockInfo }) => {
+    expect(resolve(lockInfo).complete).toBe(false);
+  });
+
+  it("uses package.json ranges for lock files without a pnpm graph", () => {
+    const lockInfo: ParsedLock = {
+      type: "success",
+      object: { "foo@^1.0.0": { version: "1.2.3", dependencies: { bar: "^2.0.0" } }, "bar@^2.0.0": { version: "2.3.4" } },
+    };
+
     const resolved = resolveWorkspaceDependencies({
       root,
       packageDir: path.join(root, "packages/a"),
@@ -58,6 +96,18 @@ snapshots:
       lockInfo,
     });
 
-    expect(resolved).toContain("foo@1.2.3");
+    expect(resolved).toEqual({ dependencies: ["foo@1.2.3", "bar@2.3.4"], complete: true });
+  });
+
+  it.each([
+    {
+      desc: "the root's pnpm importer entry",
+      lockInfo: createLock({ importerPath: "." }),
+      expected: ["bar@2.0.0", "foo@1.0.0(react@18.0.0)"],
+    },
+    { desc: "no dependencies if pnpm didn't install the root", lockInfo: createLock({ importerPath: "packages/a" }), expected: [] },
+    { desc: "no dependencies for other lock files", lockInfo: { type: "success", object: {} } as ParsedLock, expected: [] },
+  ])("resolves root dependencies from $desc", ({ lockInfo, expected }) => {
+    expect(resolveRootDependencies({ root, lockInfo })).toEqual({ dependencies: expected, complete: true });
   });
 });

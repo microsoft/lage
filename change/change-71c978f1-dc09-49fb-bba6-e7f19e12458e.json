@@ -2,14 +2,14 @@
   "changes": [
     {
       "type": "minor",
-      "comment": "For pnpm lock files (lockfileVersion 6.0+), hash each package's exact resolved external dependencies (including peer and patch variants) from its `importers` entry, and include the repo root's resolved dependencies in every package target hash. Previously pnpm dependencies were looked up by package.json range, which pnpm lock files don't contain, so lock file changes only invalidated the cache via `environmentGlob`. Adds `resolveWorkspaceDependencies`.",
+      "comment": "For pnpm lock files (lockfileVersion 6.0+), hash each package's exact resolved external dependencies (including peer and patch variants) from its `importers` entry, including those of workspace packages it links to, and include the repo root's resolved dependencies in every package target hash. If the lock file doesn't fully describe a package's dependencies, its hash includes the whole lock file and a warning is logged. Previously pnpm dependencies were looked up by package.json range, which pnpm lock files don't contain, so lock file changes only invalidated the cache via `environmentGlob`. Adds `resolveWorkspaceDependencies` and `resolveRootDependencies`.",
       "packageName": "@lage-run/hasher",
       "email": "1581488+christiango@users.noreply.github.com",
       "dependentChangeType": "patch"
     },
     {
       "type": "patch",
-      "comment": "Add `getPnpmImporterDependencies` to get the exact lock file entries a pnpm workspace package installs (including peer and patch variants), `parsePnpmLockContent` to parse `pnpm-lock.yaml` content, and the original document as `ParsedLock.pnpmLockFile` for pnpm lockfileVersion 6.0+.",
+      "comment": "Add `ParsedLock.pnpmGraph`, the exact pnpm dependency graph for lockfileVersion 6.0+ (keeping peer and patch variants separate), and `getPnpmImporterDependencies` to get the packages a workspace package installs from it, including through workspace links. Add `ParsedLock.lockFilePath` (set by `parseLockFile`) and `parsePnpmLockContent` to parse `pnpm-lock.yaml` content.",
       "packageName": "workspace-tools",
       "email": "1581488+christiango@users.noreply.github.com",
       "dependentChangeType": "patch"

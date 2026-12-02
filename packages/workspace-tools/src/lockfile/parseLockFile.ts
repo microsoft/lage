@@ -13,10 +13,12 @@ const memoization: { [path: string]: ParsedLock } = {};
 /**
  * Parse `pnpm-lock.yaml` content, such as a version read from a git ref.
  * If the content has multiple documents (pnpm v11+ env lockfile), only the last one is parsed (see below).
+ * @param lockFilePath Absolute path of the lock file the content belongs to, if known
  */
-export function parsePnpmLockContent(content: string): ParsedLock {
+export function parsePnpmLockContent(content: string, lockFilePath?: string): ParsedLock {
   const documents = parseYamlDocuments<PnpmLockFile>(content);
-  return parsePnpmLock(documents[documents.length - 1]);
+  const parsed = parsePnpmLock(documents[documents.length - 1]);
+  return lockFilePath ? { ...parsed, lockFilePath } : parsed;
 }
 
 // eslint-disable-next-line @typescript-eslint/require-await -- was async due to async imports, and will be again in future
@@ -52,9 +54,9 @@ export async function parseLockFile(packageRoot: string): Promise<ParsedLock> {
       parsed = parseYarnLock(yarnLock);
     }
 
-    memoization[yarnLockPath] = parsed;
+    memoization[yarnLockPath] = { ...parsed, lockFilePath: yarnLockPath };
 
-    return parsed;
+    return memoization[yarnLockPath];
   }
 
   // Second, test out whether this works for pnpm
@@ -73,7 +75,7 @@ export async function parseLockFile(packageRoot: string): Promise<ParsedLock> {
     // document, so `documents[documents.length - 1]` is a no-op for them. Using only the last
     // document means the env document's `configDependencies`/`packageManagerDependencies` entries
     // are intentionally discarded and never leak into the parsed dependency graph.
-    const parsed = parsePnpmLockContent(fs.readFileSync(pnpmLockPath, "utf8"));
+    const parsed = parsePnpmLockContent(fs.readFileSync(pnpmLockPath, "utf8"), pnpmLockPath);
     memoization[pnpmLockPath] = parsed;
 
     return memoization[pnpmLockPath];
@@ -102,7 +104,7 @@ export async function parseLockFile(packageRoot: string): Promise<ParsedLock> {
       );
     }
 
-    memoization[npmLockPath] = parseNpmLock(npmLock);
+    memoization[npmLockPath] = { ...parseNpmLock(npmLock), lockFilePath: npmLockPath };
     return memoization[npmLockPath];
   }
 

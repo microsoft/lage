@@ -54,6 +54,18 @@ interface PackageTreeOptions {
     root: string;
 }
 
+// @public (undocumented)
+export interface ResolvedDependencies {
+    complete: boolean;
+    dependencies: string[];
+}
+
+// @public
+export function resolveRootDependencies(params: {
+    root: string;
+    lockInfo: ParsedLock;
+}): ResolvedDependencies;
+
 // @public
 export function resolveWorkspaceDependencies(params: {
     root: string;
@@ -61,7 +73,7 @@ export function resolveWorkspaceDependencies(params: {
     dependencies: Record<string, string>;
     packageInfos: PackageInfos;
     lockInfo: ParsedLock;
-}): string[];
+}): ResolvedDependencies;
 
 // @public
 export class TargetHasher {
