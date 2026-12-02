@@ -33,6 +33,20 @@ snapshots:
 `;
 }
 
+/** The same workspace as {@link createPnpmLock}, as a pnpm lockfileVersion 13.0 lock file */
+function createPnpmV13Lock(params: { barVersion?: string; toolVersion?: string } = {}) {
+  const { barVersion = "2.0.0", toolVersion = "1.0.0" } = params;
+  return JSON.stringify({
+    lockfileVersion: "13.0",
+    projects: {
+      ".": { devDependencies: { tool: { specifier: "^1.0.0", version: toolVersion } } },
+      "packages/a": { name: "a", dependencies: { foo: { specifier: "^1.0.0", version: "1.0.0" } } },
+      "packages/b": { dependencies: { a: "workspace:*" } },
+    },
+    packages: { "foo@1.0.0": { dependencies: { bar: barVersion } }, [`bar@${barVersion}`]: {}, [`tool@${toolVersion}`]: {} },
+  });
+}
+
 describe("getLockfileChangedPackages", () => {
   let monorepo: Monorepo | undefined;
   let stopObserving: (() => void) | undefined;
@@ -83,14 +97,20 @@ describe("getLockfileChangedPackages", () => {
     monorepo = undefined;
   });
 
-  it("returns only packages whose resolved dependencies changed since the merge base (working tree changes)", async () => {
-    await initMonorepo("lockfileChanges-workingTree");
-    monorepo!.writeFiles({ "pnpm-lock.yaml": createPnpmLock({ barVersion: "2.0.1" }) });
+  it.each([
+    { lockfileVersion: "9.0", createLock: createPnpmLock },
+    { lockfileVersion: "13.0", createLock: createPnpmV13Lock },
+  ])(
+    "returns only packages whose resolved dependencies changed since the merge base (working tree changes, lockfileVersion $lockfileVersion)",
+    async ({ createLock }) => {
+      await initMonorepo("lockfileChanges-workingTree", createLock());
+      monorepo!.writeFiles({ "pnpm-lock.yaml": createLock({ barVersion: "2.0.1" }) });
 
-    // b links to a, so a's dependencies are part of b's resolved dependencies
-    const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD", expectGitCalls: 2 });
-    expect(packages).toEqual(["a", "b"]);
-  });
+      // b links to a, so a's dependencies are part of b's resolved dependencies
+      const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD", expectGitCalls: 2 });
+      expect(packages).toEqual(["a", "b"]);
+    }
+  );
 
   it("compares committed lock file changes", async () => {
     await initMonorepo("lockfileChanges-committed");

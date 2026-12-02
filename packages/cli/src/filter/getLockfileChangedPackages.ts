@@ -40,8 +40,8 @@ export function getLockfileChangedPackages(params: {
 
     const baseLock = parsePnpmLockContent(baseContent, lockfilePath);
     const currentLock = parsePnpmLockContent(fs.readFileSync(lockfilePath, "utf8"), lockfilePath);
-    if (!baseLock.pnpmGraph || !currentLock.pnpmGraph) {
-      logger.verbose(`${pnpmLockfile} is older than lockfileVersion 6.0, so all packages are considered changed`);
+    if (!baseLock.dependencyGraph || !currentLock.dependencyGraph) {
+      logger.verbose(`${pnpmLockfile} has no dependency graph (lockfileVersion 5.x or earlier), so all packages are considered changed`);
       return undefined;
     }
 
