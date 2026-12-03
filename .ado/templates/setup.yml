@@ -1,0 +1,37 @@
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - task: UseNode@1
+    displayName: Install Node.js $(nodeVersion)
+    retryCountOnTaskFailure: 1
+    inputs:
+      version: $(nodeVersion).x
+      checkLatest: false
+
+  - script: |
+      git config user.name "OGX bot"
+      git config user.email "257645319+office-ogx-auth-helper[bot]@users.noreply.github.com"
+    displayName: Configure git user
+
+  - script: echo "registry=$REGISTRY_URL" >> .npmrc
+    displayName: Configure npm registry
+
+  - script: |
+      printenv | sort
+      echo number of CPUs "$(getconf _NPROCESSORS_ONLN)"
+      git --no-pager config list
+      npm config list
+      yarn config --no-defaults
+    displayName: Log environment
+
+  - task: npmAuthenticate@0
+    displayName: npm authenticate
+    inputs:
+      workingFile: $(Build.SourcesDirectory)/.npmrc
+
+  - script: yarn npm info beachball
+    displayName: Get package to verify yarn auth
+
+  - script: yarn --immutable
+    displayName: Install dependencies

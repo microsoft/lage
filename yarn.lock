@@ -1714,6 +1714,7 @@ __metadata:
   resolution: "@lage-run/lage-monorepo@workspace:."
   dependencies:
     "@jest/globals": "npm:^30.0.0"
+    "@microsoft/esrp-npm-release": "npm:^0.1.4"
     "@types/node": "npm:^16.18.3"
     beachball: "npm:2.66.0"
     dts-bundle-generator: "patch:dts-bundle-generator@npm%3A9.5.1#~/.yarn/patches/dts-bundle-generator-npm-9.5.1-0927b6826f.patch"
@@ -1761,6 +1762,14 @@ __metadata:
     zimmerframe: "npm:^1.1.4"
   bin:
     monorepo-scripts: bin/monorepo-scripts.js
+  languageName: unknown
+  linkType: soft
+
+"@lage-run/release-temp@workspace:release-temp":
+  version: 0.0.0-use.local
+  resolution: "@lage-run/release-temp@workspace:release-temp"
+  dependencies:
+    beachball: "npm:3.0.0-alpha.12"
   languageName: unknown
   linkType: soft
 
@@ -1896,6 +1905,15 @@ __metadata:
   bin:
     api-extractor: bin/api-extractor
   checksum: 10c0/055c5febcf650aa3ce4e0a0f7acbaf9561027633484aef52fa7cd717e472b68d413d9ac2dd983704d3a1297c0c664f4eb6d0e371650f423186b611d2d70c9227
+  languageName: node
+  linkType: hard
+
+"@microsoft/esrp-npm-release@npm:^0.1.4":
+  version: 0.1.7
+  resolution: "@microsoft/esrp-npm-release@npm:0.1.7"
+  bin:
+    esrp-npm-release: bin/esrp-npm-release.js
+  checksum: 10c0/db2f332ae42df5684480fa5dbd6751712ecc3f41c1073608b835a48cdb48a3534e87ad8ab0265859dffd6b0bab5980e4dccd478b2280051544d0ce3f05e16bb8
   languageName: node
   linkType: hard
 
@@ -3529,6 +3547,25 @@ __metadata:
   bin:
     beachball: bin/beachball.js
   checksum: 10c0/0564026648baced64f6f92b19d12aeb883abe5c55dfa05f3b612635eae8312a487cdef6664d39932d80156364fc95bd13f935687ffa6445ca62ba8917da5e12d
+  languageName: node
+  linkType: hard
+
+"beachball@npm:3.0.0-alpha.12":
+  version: 3.0.0-alpha.12
+  resolution: "beachball@npm:3.0.0-alpha.12"
+  dependencies:
+    "@vercel/detect-agent": "npm:^1.2.1"
+    commander: "npm:^14.0.3"
+    nano-spawn: "npm:^2.1.0"
+    p-graph: "npm:^3.0.0-alpha.9"
+    p-limit: "npm:^3.1.0"
+    prompts: "npm:^2.4.2"
+    semver: "npm:^7.7.4"
+    workspace-tools: "npm:^0.42.0"
+  bin:
+    beachball: bin/beachball.js
+    beachball-auth-helper: bin/beachball-auth-helper.js
+  checksum: 10c0/e75b65c38f653300b6196e64cab3390618004ff8c1eea432388425fe579709aad6cf3cfd17b84ca0b091b2b07cd9d89748347a8c2269cfbd04b0d373449d8e85
   languageName: node
   linkType: hard
 
@@ -6696,6 +6733,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"nano-spawn@npm:^2.1.0":
+  version: 2.1.0
+  resolution: "nano-spawn@npm:2.1.0"
+  checksum: 10c0/3becc67ed9ab630b6572feab69a4ef468891ad1f89d5c8643f14a2044cf32ba64533033506208039b1e3d9ddcb2f5f4f87ec360f13b3c4f0774304aedf0f0290
+  languageName: node
+  linkType: hard
+
 "nanoid@npm:^3.3.20":
   version: 3.3.20
   resolution: "nanoid@npm:3.3.20"
@@ -6882,6 +6926,13 @@ __metadata:
   version: 1.3.0
   resolution: "p-graph@npm:1.3.0"
   checksum: 10c0/cb8cf29ae956fd697afc656e1c753991ff2c6e1fde170ee8a31399a89f883901ae34f5e564b7e99de523215a7d85c307fa92a7b9f90f895e78940ccadd31b1ad
+  languageName: node
+  linkType: hard
+
+"p-graph@npm:^3.0.0-alpha.9":
+  version: 3.0.0-alpha.9
+  resolution: "p-graph@npm:3.0.0-alpha.9"
+  checksum: 10c0/7f0e8b2e970e44f89089eeb7530b6db1432483ab6c377905c5b70441c02e4ddf3fd3a872755748de61d03a3ef9bbf3871acf69ca8841b0401fefb487b733ac5b
   languageName: node
   linkType: hard
 

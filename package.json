@@ -9,17 +9,19 @@
   "workspaces": {
     "packages": [
       "packages/*",
+      "release-temp",
       "scripts"
     ]
   },
   "scripts": {
     "api": "yarn lage api",
+    "beachball-auth-helper": "node release-temp/node_modules/beachball/bin/beachball-auth-helper.js",
+    "beachball-v3": "node release-temp/node_modules/beachball/bin/beachball.js",
     "build": "lage transpile types build bundle api",
     "watch": "lage transpile isolatedTypes --no-cache --verbose --unstable-watch",
     "change": "beachball change",
     "checkchange": "beachball check",
     "ci": "lage transpile types build test lint bundle api",
-    "release": "beachball publish -y --tag latest",
     "test": "lage test",
     "lage-local": "node packages/lage/dist/lage.js",
     "lint": "lage lint",
@@ -37,6 +39,7 @@
   },
   "devDependencies": {
     "@jest/globals": "^30.0.0",
+    "@microsoft/esrp-npm-release": "^0.1.4",
     "@types/node": "^16.18.3",
     "beachball": "2.66.0",
     "dts-bundle-generator": "patch:dts-bundle-generator@npm%3A9.5.1#~/.yarn/patches/dts-bundle-generator-npm-9.5.1-0927b6826f.patch",
