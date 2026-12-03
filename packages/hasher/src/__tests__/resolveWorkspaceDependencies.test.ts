@@ -82,7 +82,7 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
     expect(resolve(lockInfo).complete).toBe(false);
   });
 
-  it("uses package.json ranges for lock files without a pnpm graph", () => {
+  it("uses package.json ranges when the parsed lock file has no dependency graph", () => {
     const lockInfo: ParsedLock = {
       type: "success",
       object: { "foo@^1.0.0": { version: "1.2.3", dependencies: { bar: "^2.0.0" } }, "bar@^2.0.0": { version: "2.3.4" } },
@@ -106,7 +106,11 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
       expected: ["bar@2.0.0", "foo@1.0.0(react@18.0.0)"],
     },
     { desc: "no dependencies if pnpm didn't install the root", lockInfo: createLock({ importerPath: "packages/a" }), expected: [] },
-    { desc: "no dependencies for other lock files", lockInfo: { type: "success", object: {} } as ParsedLock, expected: [] },
+    {
+      desc: "no dependencies if the parsed lock file has no dependency graph",
+      lockInfo: { type: "success", object: {} } as ParsedLock,
+      expected: [],
+    },
   ])("resolves root dependencies from $desc", ({ lockInfo, expected }) => {
     expect(resolveRootDependencies({ root, lockInfo })).toEqual({ dependencies: expected, complete: true });
   });
