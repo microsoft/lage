@@ -13,7 +13,7 @@ export type ParsedLock = {
   /** Absolute path of the lock file, when known (set by `parseLockFile`) */
   lockFilePath?: string;
   /**
-   * Exact dependency graph, for lock file formats that record one: currently pnpm lockfileVersion 6.0, 9.0 and 13.0.
+   * Exact dependency graph, for lock file formats that record one: currently pnpm lockfileVersion 6.0 and 9.0.
    * Unlike `object`, this keeps each distinct install of a package separate, such as pnpm peer dependency and
    * patch variants. See `getWorkspaceDependencies`.
    */
@@ -40,9 +40,9 @@ export interface LockGraphWorkspace {
   links: string[];
 }
 
-/** pnpm `pnpm-lock.yaml` format, up to lockfileVersion 9.0 */
+/** pnpm `pnpm-lock.yaml` format */
 export interface PnpmLockFile {
-  /** Lockfile format version, e.g. `5.4`, `'6.0'`, `'9.0'` or `'13.0'` (which uses a different format). */
+  /** Lockfile format version, e.g. `5.4`, `'6.0'` or `'9.0'`. */
   lockfileVersion?: number | string;
   /** Resolution metadata. In lockfileVersion 6.0 and earlier this also holds dependency edges. */
   packages?: { [name: string]: any };

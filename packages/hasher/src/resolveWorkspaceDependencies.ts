@@ -15,7 +15,7 @@ export interface ResolvedDependencies {
 /**
  * Resolve a workspace package's external dependencies, including transitive dependencies, using the lock file.
  *
- * For lock files with an exact dependency graph (pnpm lockfileVersion 6.0, 9.0 and 13.0), this returns the lock file
+ * For lock files with an exact dependency graph (pnpm lockfileVersion 6.0 and 9.0), this returns the lock file
  * keys installed by the package and by the workspace packages it links to (transitively), including peer dependency
  * and patch variants. pnpm lock files don't contain package.json ranges, so the range-based lookup used for other
  * lock files can't be used.

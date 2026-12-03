@@ -1,6 +1,5 @@
 import { createPnpmDependencyGraph } from "./createPnpmDependencyGraph.js";
 import { nameAtVersion } from "./nameAtVersion.js";
-import { parsePnpmV13Lock, type PnpmV13LockFile } from "./parsePnpmV13Lock.js";
 import {
   type Dependencies,
   type LockDependency,
@@ -19,17 +18,12 @@ export function parsePnpmLock(yaml: PnpmLockFile): ParsedLock {
   // original slash-separated `name/version` format, which is parsed by the legacy branch below.
   const lockfileVersion = Number(yaml?.lockfileVersion ?? 0);
 
-  // lockfileVersion 13.0 (experimental in pnpm 12) has a different format, with no peer suffixes in keys
-  if (Math.floor(lockfileVersion) === 13) {
-    return parsePnpmV13Lock(yaml as PnpmV13LockFile);
-  }
-
   // Fail loudly on a newer, unrecognized lockfile format rather than silently mis-parsing it: a
   // future lockfileVersion could change the key/snapshot shape in a way that produces wrong results.
   if (lockfileVersion > 9) {
     throw new Error(
       `Unsupported pnpm lockfileVersion "${yaml?.lockfileVersion}". This version of workspace-tools ` +
-        `supports pnpm lockfileVersion 9.0 and below, and 13.0. If your workspace-tools version is up to date, ` +
+        `supports pnpm lockfileVersion 9.0 and below. If your workspace-tools version is up to date, ` +
         `please report this issue at https://github.com/microsoft/lage/issues so support can be added.`
     );
   }
