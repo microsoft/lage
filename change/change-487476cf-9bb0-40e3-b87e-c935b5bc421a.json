@@ -1,0 +1,18 @@
+{
+  "changes": [
+    {
+      "type": "minor",
+      "comment": "With `--since`, when `pnpm-lock.yaml` changed and isn't matched by `repoWideChanges` or `ignore`, select only the packages whose resolved lock file dependencies changed (including those of linked workspace packages), plus dependents if enabled, instead of all packages. Packages that the lock file doesn't fully describe are also selected. All packages are still selected if the repo root's dependencies changed or the lock files can't be compared. The default `repoWideChanges` still includes `pnpm-lock.yaml`.",
+      "packageName": "@lage-run/cli",
+      "email": "1581488+christiango@users.noreply.github.com",
+      "dependentChangeType": "patch"
+    },
+    {
+      "type": "none",
+      "comment": "Document pnpm lock file handling for `repoWideChanges`",
+      "packageName": "@lage-run/config",
+      "email": "1581488+christiango@users.noreply.github.com",
+      "dependentChangeType": "none"
+    }
+  ]
+}

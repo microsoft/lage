@@ -2,7 +2,18 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import createLogger, { LogLevel, type LogEntry, type LogStructuredData } from "@lage-run/logger";
 import { Monorepo } from "@lage-run/test-utilities";
 import { addGitObserver, getPackageInfos, type GitObserver } from "workspace-tools";
-import { getFilteredPackages, type GetFilteredPackagesParams } from "../filter/getFilteredPackages.js";
+import type * as FilteredPackagesModule from "../filter/getFilteredPackages.js";
+import type { GetFilteredPackagesParams } from "../filter/getFilteredPackages.js";
+import type * as LockfileModule from "../filter/getLockfileChangedPackages.js";
+
+jest.mock("../filter/getLockfileChangedPackages.js", () => {
+  const actual = jest.requireActual<typeof LockfileModule>("../filter/getLockfileChangedPackages.js");
+  return { ...actual, getLockfileChangedPackages: jest.fn(actual.getLockfileChangedPackages) };
+});
+
+// Load after registering the mock: SWC does not hoist imported jest.mock calls.
+const { getLockfileChangedPackages } = jest.requireMock<typeof LockfileModule>("../filter/getLockfileChangedPackages.js");
+const { getFilteredPackages } = jest.requireActual<typeof FilteredPackagesModule>("../filter/getFilteredPackages.js");
 
 describe("getFilteredPackages", () => {
   let monorepo: Monorepo | undefined;
@@ -36,6 +47,7 @@ describe("getFilteredPackages", () => {
   }
 
   afterEach(async () => {
+    jest.clearAllMocks();
     stopObserving?.();
     stopObserving = undefined;
     await monorepo?.cleanup();
@@ -303,6 +315,66 @@ describe("getFilteredPackages", () => {
           },
         })
       );
+    });
+  });
+
+  // The lock file comparison itself is tested in getLockfileChangedPackages
+  describe("with pnpm lock file changes", () => {
+    const allPackages = ["a", "b", "c", "d"];
+    const lockfileChanges = (repoWideChangedFiles: string[] = []): NonNullable<GetFilteredPackagesParams["changes"]> => ({
+      status: "success",
+      changedFiles: ["packages/c/changed.ts", "pnpm-lock.yaml"],
+      repoWideChangedFiles,
+    });
+
+    async function initMonorepo() {
+      monorepo = new Monorepo("getFilteredPackages-lockfile");
+      await monorepo.init({ packages: { a: {}, b: { internalDeps: ["a"] }, c: {}, d: {} } });
+    }
+
+    it("adds packages whose lock file dependencies changed, and their dependents", async () => {
+      await initMonorepo();
+      jest.mocked(getLockfileChangedPackages).mockReturnValueOnce(["a"]);
+
+      const { packages } = getFilteredPackagesWrapper({
+        options: { since: "main", dependents: true },
+        changes: lockfileChanges(),
+        expectGitCalls: 0,
+      });
+
+      expect(packages).toEqual(["a", "b", "c"]);
+      expect(getLockfileChangedPackages).toHaveBeenCalledWith(expect.objectContaining({ since: "main" }));
+    });
+
+    it("selects all packages when lock file changes can't be compared", async () => {
+      await initMonorepo();
+      jest.mocked(getLockfileChangedPackages).mockReturnValueOnce(undefined);
+
+      const { packages } = getFilteredPackagesWrapper({ options: { since: "main" }, changes: lockfileChanges(), expectGitCalls: 0 });
+
+      expect(packages).toEqual(allPackages);
+    });
+
+    it.each<{ desc: string; config: Partial<GetFilteredPackagesParams["config"]>; repoWideChangedFiles: string[]; expected: string[] }>([
+      {
+        desc: "selects all packages when the lock file matches repoWideChanges",
+        config: { repoWideChanges: ["pnpm-lock.yaml"] },
+        repoWideChangedFiles: ["pnpm-lock.yaml"],
+        expected: allPackages,
+      },
+      { desc: "skips an ignored lock file", config: { ignore: ["pnpm-lock.yaml"] }, repoWideChangedFiles: [], expected: ["c"] },
+    ])("$desc without comparing it", async ({ config, repoWideChangedFiles, expected }) => {
+      await initMonorepo();
+
+      const { packages } = getFilteredPackagesWrapper({
+        options: { since: "main" },
+        config,
+        changes: lockfileChanges(repoWideChangedFiles),
+        expectGitCalls: 0,
+      });
+
+      expect(packages).toEqual(expected);
+      expect(getLockfileChangedPackages).not.toHaveBeenCalled();
     });
   });
 });

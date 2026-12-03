@@ -8,7 +8,9 @@ import {
   type PackageInfos,
 } from "workspace-tools";
 import type { FilterCliOptions } from "../commands/options.js";
+import micromatch from "micromatch";
 import { getChangedFiles, type ChangedFiles } from "./getChangedFiles.js";
+import { getLockfileChangedPackages, pnpmLockfile } from "./getLockfileChangedPackages.js";
 
 export interface GetFilteredPackagesParams {
   root: string;
@@ -51,13 +53,29 @@ export function getFilteredPackages(params: GetFilteredPackagesParams): string[]
   if (since !== undefined) {
     let changedPackages: string[] | undefined;
     if (changes.status === "success") {
-      changedPackages = getPackagesByFiles({
-        root,
-        packageInfos,
-        files: changes.changedFiles,
-        ignoreGlobs: options.ignore.concat(config.ignore),
-        returnAllPackagesOnNoMatch: true,
-      });
+      const ignoreGlobs = options.ignore.concat(config.ignore);
+      let files = changes.changedFiles;
+      let lockfileChangedPackages: string[] = [];
+      // A pnpm lock file change that isn't configured as repo-wide (or ignored) only affects the packages
+      // whose resolved dependencies changed. Otherwise it falls through to the "file outside any package" case.
+      if (
+        files.includes(pnpmLockfile) &&
+        !changes.repoWideChangedFiles.includes(pnpmLockfile) &&
+        !micromatch.isMatch(pnpmLockfile, ignoreGlobs)
+      ) {
+        const lockfileResult = getLockfileChangedPackages({ root, since, packageInfos, logger });
+        if (lockfileResult) {
+          files = files.filter((file) => file !== pnpmLockfile);
+          lockfileChangedPackages = lockfileResult;
+        }
+      }
+
+      changedPackages = [
+        ...new Set([
+          ...getPackagesByFiles({ root, packageInfos, files, ignoreGlobs, returnAllPackagesOnNoMatch: true }),
+          ...lockfileChangedPackages,
+        ]),
+      ];
     }
     packages = _filterPackages({ logger, packageInfos, changedPackages, includeDependencies, includeDependents });
 
