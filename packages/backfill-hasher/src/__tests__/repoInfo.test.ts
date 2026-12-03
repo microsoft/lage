@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { removeTempDir, setupFixture } from "@lage-run/test-utilities";
+import path from "path";
 import { getRepoInfo } from "../repoInfo.js";
 
 describe("getRepoInfo()", () => {
@@ -58,6 +59,7 @@ describe("getRepoInfo()", () => {
       parsedLock: {
         // This is also from workspace-tools. The parsing logic is reliable in this basic example
         // with yarn, but less so with pnpm or scenarios with peer deps.
+        lockFilePath: path.join(root, "yarn.lock"),
         object: {
           "foo@1.0.0": {
             dependencies: { bar: "^1.0.0" },

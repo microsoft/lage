@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import type { Logger } from "@lage-run/logger";
 import { Monorepo } from "@lage-run/test-utilities";
 import type { Target } from "@lage-run/target-graph";
 import type * as BackfillHasher from "backfill-hasher";
@@ -156,6 +157,109 @@ baz@^3.0.0:
       expect(resolveExternalDependencies).toHaveBeenCalledTimes(2);
     }
   );
+
+  describe("with a pnpm lock file", () => {
+    interface PnpmLockParams {
+      wrappyVersion?: string;
+      toolVersion?: string;
+      /** Omit package-a from `importers` */
+      omitPackageA?: boolean;
+      /** Add an unused `snapshots` entry, which doesn't change any package's dependencies */
+      extraSnapshot?: boolean;
+    }
+
+    /** pnpm 9 lock file where package-a uses foo, package-b uses once, package-c links to package-b, and the root uses tool */
+    function createPnpmLock(params: PnpmLockParams) {
+      const { wrappyVersion = "1.0.2", toolVersion = "1.0.0" } = params;
+      const packageA = params.omitPackageA
+        ? ""
+        : `
+  packages/package-a:
+    dependencies:
+      foo:
+        specifier: ^1.0.0
+        version: 1.0.0`;
+      return `lockfileVersion: '9.0'
+importers:
+  .:
+    devDependencies:
+      tool:
+        specifier: ^1.0.0
+        version: ${toolVersion}${packageA}
+  packages/package-b:
+    devDependencies:
+      once:
+        specifier: 1.4.0
+        version: 1.4.0
+  packages/package-c:
+    dependencies:
+      package-b:
+        specifier: '*'
+        version: link:../package-b
+snapshots:
+  foo@1.0.0: {}
+  once@1.4.0:
+    dependencies:
+      wrappy: ${wrappyVersion}
+  wrappy@${wrappyVersion}: {}
+  tool@${toolVersion}: {}
+${params.extraSnapshot ? "  unused@1.0.0: {}\n" : ""}`;
+    }
+
+    async function getPnpmHashes(lock: PnpmLockParams) {
+      const monorepo = await setupFixture("monorepo-pnpm");
+      monorepo.writeFiles({
+        "package.json": { name: "monorepo-pnpm", version: "0.1.0", private: true, devDependencies: { tool: "^1.0.0" } },
+        "packages/package-a/package.json": { name: "package-a", version: "0.1.0", dependencies: { foo: "^1.0.0" } },
+        "packages/package-c/package.json": { name: "package-c", version: "0.1.0", dependencies: { "package-b": "*" } },
+        "pnpm-lock.yaml": createPnpmLock(lock),
+      });
+      const warn = jest.fn();
+      const logger = { warn, verbose: jest.fn() } as unknown as Logger<never, never>;
+      // The lock file isn't an environment input, so only resolved dependencies can change the hashes.
+      const hasher = new TargetHasher({ root: monorepo.root, environmentGlob: [], logger });
+      await hasher.initialize();
+      // These targets have no dependencies on other targets, so only package dependencies can link them.
+      const hashes = {
+        a: await hasher.hash({ ...createTarget(monorepo.root, "package-a", "lint"), inputs: [] }),
+        b: await hasher.hash({ ...createTarget(monorepo.root, "package-b", "lint"), inputs: [] }),
+        c: await hasher.hash({ ...createTarget(monorepo.root, "package-c", "lint"), inputs: [] }),
+      };
+      hasher.cleanup();
+      return { hashes, warn };
+    }
+
+    it("changes the hashes of packages whose dependencies changed, including through workspace links", async () => {
+      const { hashes: original } = await getPnpmHashes({});
+      // once@1.4.0 still has the same package.json range and lock file version; only its dependency changed.
+      const { hashes: transitiveChange } = await getPnpmHashes({ wrappyVersion: "1.0.3" });
+
+      expect(transitiveChange.a).toEqual(original.a);
+      expect(transitiveChange.b).not.toEqual(original.b);
+      // package-c links to package-b, which installs wrappy
+      expect(transitiveChange.c).not.toEqual(original.c);
+      expect(resolveExternalDependencies).not.toHaveBeenCalled();
+    });
+
+    it("changes every package hash when the repo root's resolved dependencies change", async () => {
+      const { hashes: original } = await getPnpmHashes({});
+      const { hashes: rootChange } = await getPnpmHashes({ toolVersion: "1.1.0" });
+
+      expect(rootChange.a).not.toEqual(original.a);
+      expect(rootChange.b).not.toEqual(original.b);
+      expect(rootChange.c).not.toEqual(original.c);
+    });
+
+    it("hashes the whole lock file for a package that isn't in it, and warns", async () => {
+      const { hashes: original, warn } = await getPnpmHashes({ omitPackageA: true });
+      const { hashes: unrelatedChange } = await getPnpmHashes({ omitPackageA: true, extraSnapshot: true });
+
+      expect(unrelatedChange.a).not.toEqual(original.a);
+      expect(unrelatedChange.b).toEqual(original.b);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"package-a"'));
+    });
+  });
 
   it("reuses package dependencies without caching prerequisite task hashes", async () => {
     const monorepo = await setupFixture("monorepo-with-deps");

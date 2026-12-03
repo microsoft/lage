@@ -352,6 +352,12 @@ export function getUserEmail(cwd: string): string | null;
 export function getWorkingTreeChanges(options: GitCommonOptions): string[];
 
 // @public
+export function getWorkspaceDependencies(graph: LockDependencyGraph, workspacePath: string): {
+    dependencies: string[];
+    missing: string[];
+} | undefined;
+
+// @public
 export function getWorkspaceInfos(cwd: string, managerOverride?: WorkspaceManager): WorkspaceInfos | undefined;
 
 // @public
@@ -474,6 +480,22 @@ export type LockDependency = {
     version: string;
     dependencies?: Dependencies;
 };
+
+// @public
+export interface LockDependencyGraph {
+    packages: {
+        [key: string]: string[];
+    };
+    workspaces: {
+        [workspacePath: string]: LockGraphWorkspace;
+    };
+}
+
+// @public
+export interface LockGraphWorkspace {
+    dependencies: string[];
+    links: string[];
+}
 
 // @public (undocumented)
 export function nameAtVersion(name: string, version: string): string;
@@ -631,6 +653,8 @@ export type ParsedLock = {
     object: {
         [key in string]: LockDependency;
     };
+    lockFilePath?: string;
+    dependencyGraph?: LockDependencyGraph;
 };
 
 // @public (undocumented)
@@ -641,6 +665,9 @@ type ParsedRemoteBranch = {
 
 // @public (undocumented)
 export function parseLockFile(packageRoot: string): Promise<ParsedLock>;
+
+// @public
+export function parsePnpmLockContent(content: string, lockFilePath?: string): ParsedLock;
 
 // Warning: (ae-forgotten-export) The symbol "ParseRemoteBranchOptions" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "ParsedRemoteBranch" needs to be exported by the entry point index.d.ts
@@ -674,10 +701,15 @@ export type PnpmImporterDependencies = {
 
 // @public
 export interface PnpmLockFile {
+    dependencies?: PnpmImporterDependencies;
+    // (undocumented)
+    devDependencies?: PnpmImporterDependencies;
     importers?: {
         [importerPath: string]: PnpmImporter;
     };
     lockfileVersion?: number | string;
+    // (undocumented)
+    optionalDependencies?: PnpmImporterDependencies;
     packages?: {
         [name: string]: any;
     };
