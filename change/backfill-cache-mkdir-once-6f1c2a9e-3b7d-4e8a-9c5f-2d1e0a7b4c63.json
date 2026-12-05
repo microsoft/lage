@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "backfill-cache",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "Create each destination folder once when restoring a local cache hit, instead of once per file.",
+      "email": "djmaks@microsoft.com"
+    }
+  ]
+}
