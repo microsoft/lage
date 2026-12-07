@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@lage-run/worker-threads-pool",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "Bind ThreadWorker's abort listener so aborting a running task no longer throws a private-field TypeError.",
+      "email": "djmaks@microsoft.com"
+    }
+  ]
+}

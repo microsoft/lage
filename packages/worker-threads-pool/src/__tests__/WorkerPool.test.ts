@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import path from "path";
 import { Readable } from "stream";
+import { Worker } from "worker_threads";
 import { WorkerPool } from "../WorkerPool.js";
 
 describe("WorkerPool", () => {
@@ -134,5 +135,25 @@ describe("WorkerPool", () => {
 
     expect(stats.workerRestarts).toBe(0);
     expect(stats.maxWorkerMemoryUsage).toBeGreaterThan(1024 * 1024 * 20); // 20mb
+  });
+
+  it("should forward an abort to the worker running the task", async () => {
+    const pool = new WorkerPool({
+      maxWorkers: 1,
+      script: path.resolve(__dirname, "fixtures", "my-slow-worker.js"),
+    });
+    const postMessageSpy = jest.spyOn(Worker.prototype, "postMessage");
+    const abortController = new AbortController();
+
+    try {
+      const task = pool.exec({ id: 1 }, 1, undefined, undefined, abortController.signal);
+      abortController.abort();
+      await task;
+
+      expect(postMessageSpy).toHaveBeenCalledWith({ type: "abort" });
+    } finally {
+      postMessageSpy.mockRestore();
+      await pool.close();
+    }
   });
 });

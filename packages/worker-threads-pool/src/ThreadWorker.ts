@@ -219,11 +219,12 @@ export class ThreadWorker extends EventEmitter implements IWorker {
     stderrInterface.on("line", stderrLineHandler);
   }
 
-  #handleAbort() {
+  // Arrow function: used as an AbortSignal listener, so `this` must stay bound to the ThreadWorker.
+  #handleAbort = (): void => {
     if (this.#worker) {
       this.#worker.postMessage({ type: "abort" });
     }
-  }
+  };
 
   public start(work: QueueItem, abortSignal?: AbortSignal): void {
     this.status = "busy";
