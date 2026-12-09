@@ -58,6 +58,7 @@ interface PackageTreeOptions {
 export interface ResolvedDependencies {
     complete: boolean;
     dependencies: string[];
+    fingerprint: string[];
 }
 
 // @public

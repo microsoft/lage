@@ -354,6 +354,7 @@ export function getWorkingTreeChanges(options: GitCommonOptions): string[];
 // @public
 export function getWorkspaceDependencies(graph: LockDependencyGraph, workspacePath: string): {
     dependencies: string[];
+    edges: string[];
     missing: string[];
 } | undefined;
 
@@ -484,7 +485,7 @@ export type LockDependency = {
 // @public
 export interface LockDependencyGraph {
     packages: {
-        [key: string]: string[];
+        [key: string]: LockGraphDependencies;
     };
     workspaces: {
         [workspacePath: string]: LockGraphWorkspace;
@@ -492,9 +493,16 @@ export interface LockDependencyGraph {
 }
 
 // @public
+export type LockGraphDependencies = {
+    [name: string]: string;
+};
+
+// @public
 export interface LockGraphWorkspace {
-    dependencies: string[];
-    links: string[];
+    dependencies: LockGraphDependencies;
+    links: {
+        [name: string]: string;
+    };
 }
 
 // @public (undocumented)

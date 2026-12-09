@@ -1,10 +1,21 @@
 import { resolveExternalDependencies } from "backfill-hasher";
+import crypto from "crypto";
 import path from "path";
 import { getWorkspaceDependencies, type PackageInfos, type ParsedLock } from "workspace-tools";
+
+/** Hash of each dependency graph record, by parsed lock file, since many packages share the same records */
+const recordHashCache = new WeakMap<ParsedLock, Map<string, string>>();
 
 export interface ResolvedDependencies {
   /** External dependencies as `name@version` strings, or exact lock file keys (which can include peer or patch suffixes) */
   dependencies: string[];
+  /**
+   * Sorted strings to hash or compare to detect changes to the resolved dependencies. With `lockInfo.dependencyGraph`,
+   * this is one hash of the graph's records for each reachable workspace package and installed package, which list
+   * each dependency name and what it resolves to (see `getWorkspaceDependencies`). So it also changes when a dependency
+   * switches to a version that's reachable elsewhere. Otherwise, it's the sorted `dependencies`.
+   */
+  fingerprint: string[];
   /**
    * False if `lockInfo.dependencyGraph` doesn't fully describe the dependencies (the package or some
    * dependency keys are missing). Callers should then treat any lock file change as a change to the package.
@@ -33,11 +44,14 @@ export function resolveWorkspaceDependencies(params: {
   const { root, packageDir, dependencies, packageInfos, lockInfo } = params;
 
   if (!lockInfo.dependencyGraph) {
-    return { dependencies: resolveExternalDependencies(dependencies, packageInfos, lockInfo), complete: true };
+    const resolved = resolveExternalDependencies(dependencies, packageInfos, lockInfo);
+    return { dependencies: resolved, fingerprint: [...resolved].sort(), complete: true };
   }
 
   const result = getWorkspaceDependencies(lockInfo.dependencyGraph, getImporterPath(lockInfo, root, packageDir));
-  return result ? { dependencies: result.dependencies, complete: !result.missing.length } : { dependencies: [], complete: false };
+  return result
+    ? { dependencies: result.dependencies, fingerprint: [hashEdges(lockInfo, result.edges)], complete: !result.missing.length }
+    : { dependencies: [], fingerprint: [], complete: false };
 }
 
 /**
@@ -48,7 +62,9 @@ export function resolveWorkspaceDependencies(params: {
 export function resolveRootDependencies(params: { root: string; lockInfo: ParsedLock }): ResolvedDependencies {
   const { root, lockInfo } = params;
   const result = lockInfo.dependencyGraph && getWorkspaceDependencies(lockInfo.dependencyGraph, getImporterPath(lockInfo, root, root));
-  return result ? { dependencies: result.dependencies, complete: !result.missing.length } : { dependencies: [], complete: true };
+  return result
+    ? { dependencies: result.dependencies, fingerprint: [hashEdges(lockInfo, result.edges)], complete: !result.missing.length }
+    : { dependencies: [], fingerprint: [], complete: true };
 }
 
 /** Get a package directory's key in the lock file's workspaces (pnpm `importers`) */
@@ -66,4 +82,27 @@ function getImportersDir(lockInfo: ParsedLock, root: string): string {
   }
   const lockFileDir = path.dirname(lockInfo.lockFilePath);
   return lockFileDir.endsWith(path.join("common", "config", "rush")) ? path.join(lockFileDir, "..", "..", "temp") : lockFileDir;
+}
+
+/**
+ * Hash a package's sorted edge records into one string, so hashing each target doesn't repeat this work.
+ * Each record is hashed once per lock file, and the package's hash combines the record hashes in order.
+ */
+function hashEdges(lockInfo: ParsedLock, edges: string[]): string {
+  let recordHashes = recordHashCache.get(lockInfo);
+  if (!recordHashes) {
+    recordHashes = new Map();
+    recordHashCache.set(lockInfo, recordHashes);
+  }
+  const cache = recordHashes;
+  const hashes = edges.map((record) => {
+    let recordHash = cache.get(record);
+    if (recordHash === undefined) {
+      recordHash = crypto.createHash("sha1").update(record).digest("hex");
+      cache.set(record, recordHash);
+    }
+    return recordHash;
+  });
+  // Record hashes have a fixed length, so joining them is unambiguous
+  return crypto.createHash("sha1").update(hashes.join("")).digest("hex");
 }

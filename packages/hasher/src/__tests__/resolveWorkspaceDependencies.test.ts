@@ -1,7 +1,15 @@
 import { describe, expect, it } from "@jest/globals";
+import crypto from "crypto";
 import path from "path";
 import { parsePnpmLockContent, type PackageInfos, type ParsedLock } from "workspace-tools";
 import { resolveRootDependencies, resolveWorkspaceDependencies } from "../resolveWorkspaceDependencies.js";
+
+/** The expected fingerprint: a hash of each record's hash, in order */
+function hashRecords(records: string[]): string {
+  const hasher = crypto.createHash("sha1");
+  records.forEach((record) => hasher.update(crypto.createHash("sha1").update(record).digest("hex")));
+  return hasher.digest("hex");
+}
 
 describe("resolveWorkspaceDependencies", () => {
   const root = path.resolve("/repo");
@@ -35,6 +43,14 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
   it("uses the package's pnpm importer entry, ignoring package.json ranges", () => {
     expect(resolve(createLock({ importerPath: "packages/a" }))).toEqual({
       dependencies: ["bar@2.0.0", "foo@1.0.0(react@18.0.0)"],
+      // One hash of the graph's records for everything the package reaches
+      fingerprint: [
+        hashRecords([
+          JSON.stringify(["package", "bar@2.0.0", []]),
+          JSON.stringify(["package", "foo@1.0.0(react@18.0.0)", [["bar", "bar@2.0.0"]]]),
+          JSON.stringify(["workspace", "packages/a", [["foo", "foo@1.0.0(react@18.0.0)"]], []]),
+        ]),
+      ],
       complete: true,
     });
   });
@@ -72,7 +88,7 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
     // The "." importer is common/temp
     const lockInfo = createLock({ importerPath: ".", lockFilePath: path.join(root, "common/config/rush/pnpm-lock.yaml") });
 
-    expect(resolveRootDependencies({ root, lockInfo })).toEqual({ dependencies: [], complete: true });
+    expect(resolveRootDependencies({ root, lockInfo })).toEqual({ dependencies: [], fingerprint: [], complete: true });
   });
 
   it.each([
@@ -96,7 +112,7 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
       lockInfo,
     });
 
-    expect(resolved).toEqual({ dependencies: ["foo@1.2.3", "bar@2.3.4"], complete: true });
+    expect(resolved).toEqual({ dependencies: ["foo@1.2.3", "bar@2.3.4"], fingerprint: ["bar@2.3.4", "foo@1.2.3"], complete: true });
   });
 
   it.each([
@@ -112,6 +128,6 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
       expected: [],
     },
   ])("resolves root dependencies from $desc", ({ lockInfo, expected }) => {
-    expect(resolveRootDependencies({ root, lockInfo })).toEqual({ dependencies: expected, complete: true });
+    expect(resolveRootDependencies({ root, lockInfo })).toMatchObject({ dependencies: expected, complete: true });
   });
 });

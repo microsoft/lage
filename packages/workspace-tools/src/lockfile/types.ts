@@ -29,16 +29,22 @@ export type ParsedLock = {
 export interface LockDependencyGraph {
   /** Workspace packages, keyed by directory relative to the lock file's directory, with `/` separators (`.` for the root) */
   workspaces: { [workspacePath: string]: LockGraphWorkspace };
-  /** Keys of each installed package's dependencies (including optional dependencies), keyed by the package's key */
-  packages: { [key: string]: string[] };
+  /** Each installed package's dependencies (including optional dependencies), keyed by the package's key */
+  packages: { [key: string]: LockGraphDependencies };
 }
+
+/**
+ * Dependencies by the name they're installed under, which differs from the package name for aliases.
+ * Each value is the key of the package that the name resolves to.
+ */
+export type LockGraphDependencies = { [name: string]: string };
 
 /** Dependencies of a workspace package in a {@link LockDependencyGraph} */
 export interface LockGraphWorkspace {
-  /** Keys of installed (non-workspace) packages */
-  dependencies: string[];
-  /** Linked directories, relative to the lock file's directory, usually other workspace packages */
-  links: string[];
+  /** Installed (non-workspace) packages, by dependency name */
+  dependencies: LockGraphDependencies;
+  /** Linked directories, by dependency name, relative to the lock file's directory (usually other workspace packages) */
+  links: { [name: string]: string };
 }
 
 /** pnpm `pnpm-lock.yaml` format */

@@ -63,7 +63,10 @@ export class TargetHasher {
   private targetHashes: Record<string, string> = {};
   /** Package metadata and the parsed lockfile are fixed for this hasher's lifetime. */
   private resolvedDependenciesCache = new Map<string, readonly string[]>();
-  /** Dependencies installed by the repo root's package.json (pnpm only), which can affect every package's tasks */
+  /**
+   * Fingerprint of the dependencies installed by the repo root's package.json (when the lock file has a dependency
+   * graph), which can affect every package's tasks
+   */
   private rootDependencies: readonly string[] = [];
   private lockFileHash: string | undefined;
 
@@ -126,8 +129,8 @@ export class TargetHasher {
 
       parseLockFile(root).then((lockInfo) => {
         this.lockInfo = lockInfo;
-        const { dependencies, complete } = resolveRootDependencies({ root, lockInfo });
-        this.rootDependencies = complete ? dependencies.sort() : [...dependencies, this.getIncompleteLockFileHash("the repo root")].sort();
+        const { fingerprint, complete } = resolveRootDependencies({ root, lockInfo });
+        this.rootDependencies = complete ? fingerprint : [...fingerprint, this.getIncompleteLockFileHash("the repo root")].sort();
       }),
     ]);
 
@@ -206,7 +209,7 @@ export class TargetHasher {
       ...devDependencies,
     };
     const internalDeps = Object.keys(allDependencies).filter((dep) => this.packageInfos[dep]);
-    const { dependencies: externalDeps, complete } = resolveWorkspaceDependencies({
+    const { fingerprint: externalDeps, complete } = resolveWorkspaceDependencies({
       root: this.options.root,
       packageDir: path.dirname(packageJsonPath),
       dependencies: allDependencies,

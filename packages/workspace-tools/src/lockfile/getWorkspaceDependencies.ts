@@ -1,5 +1,11 @@
 import type { LockDependencyGraph } from "./types.js";
 
+/** Records of each graph's workspaces and packages, which are reused for every workspace package in the graph */
+const recordCache = new WeakMap<
+  LockDependencyGraph,
+  { workspaces: Map<string, string>; packages: Map<string, string> }
+>();
+
 /**
  * Get the external packages that a workspace package installs, as sorted lock file keys. This includes transitive
  * dependencies and the dependencies of linked workspace packages (also transitively), since changes to those can
@@ -9,18 +15,24 @@ import type { LockDependencyGraph } from "./types.js";
  * same version. A link to a directory that isn't a workspace package is returned as `link:<path>`.
  *
  * @param workspacePath The package directory relative to the lock file's directory, with `/` separators, or `.`
- * @returns `undefined` if the package isn't in the lock file. Otherwise, the `dependencies`, and any `missing`
- * dependency keys that couldn't be found in the lock file (which means the result is incomplete).
+ * @returns `undefined` if the package isn't in the lock file. Otherwise:
+ * - `dependencies`: the reachable package keys.
+ * - `edges`: one canonical record for each reachable workspace package and installed package, with each of its
+ *   dependency names and the key (or link path) that the name resolves to. Use these to detect changes: unlike
+ *   `dependencies`, they change when a dependency switches to a version (or alias target) that's reachable elsewhere.
+ * - `missing`: dependency keys that couldn't be found in the lock file, which means the result is incomplete.
  */
 export function getWorkspaceDependencies(
   graph: LockDependencyGraph,
   workspacePath: string
-): { dependencies: string[]; missing: string[] } | undefined {
+): { dependencies: string[]; edges: string[]; missing: string[] } | undefined {
   if (!graph.workspaces[workspacePath]) {
     return undefined;
   }
 
+  const getRecord = createRecordGetter(graph);
   const dependencies = new Set<string>();
+  const workspaceRecords: string[] = [];
   const missing: string[] = [];
   const visitedWorkspaces = new Set<string>([workspacePath]);
   const pendingWorkspaces = [workspacePath];
@@ -40,8 +52,9 @@ export function getWorkspaceDependencies(
       dependencies.add(`link:${current}`);
       continue;
     }
-    addPackages(workspace.dependencies);
-    for (const link of workspace.links) {
+    workspaceRecords.push(getRecord("workspace", current));
+    addPackages(Object.values(workspace.dependencies));
+    for (const link of Object.values(workspace.links)) {
       if (!visitedWorkspaces.has(link)) {
         visitedWorkspaces.add(link);
         pendingWorkspaces.push(link);
@@ -52,11 +65,53 @@ export function getWorkspaceDependencies(
   for (let key = pendingPackages.pop(); key !== undefined; key = pendingPackages.pop()) {
     const packageDependencies = graph.packages[key];
     if (packageDependencies) {
-      addPackages(packageDependencies);
+      addPackages(Object.values(packageDependencies));
     } else {
       missing.push(key);
     }
   }
 
-  return { dependencies: [...dependencies].sort(), missing: missing.sort() };
+  const sortedDependencies = [...dependencies].sort();
+  // Package records follow the sorted keys, so they don't need to be sorted again
+  const packageRecords = sortedDependencies
+    .filter((key) => graph.packages[key])
+    .map((key) => getRecord("package", key));
+  return {
+    dependencies: sortedDependencies,
+    edges: [...packageRecords, ...workspaceRecords.sort()],
+    missing: missing.sort(),
+  };
+}
+
+/** Get a function that returns the memoized record of one of the graph's workspaces or packages */
+function createRecordGetter(graph: LockDependencyGraph): (type: "workspace" | "package", id: string) => string {
+  let records = recordCache.get(graph);
+  if (!records) {
+    records = { workspaces: new Map(), packages: new Map() };
+    recordCache.set(graph, records);
+  }
+  const { workspaces, packages } = records;
+
+  return (type, id) => {
+    const cache = type === "workspace" ? workspaces : packages;
+    let record = cache.get(id);
+    if (record === undefined) {
+      // JSON keeps records unambiguous, since keys and paths can contain any separator
+      record =
+        type === "workspace"
+          ? JSON.stringify([
+              type,
+              id,
+              getSortedEntries(graph.workspaces[id].dependencies),
+              getSortedEntries(graph.workspaces[id].links),
+            ])
+          : JSON.stringify([type, id, getSortedEntries(graph.packages[id])]);
+      cache.set(id, record);
+    }
+    return record;
+  };
+}
+
+function getSortedEntries(map: { [name: string]: string }): [string, string][] {
+  return Object.entries(map).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
 }

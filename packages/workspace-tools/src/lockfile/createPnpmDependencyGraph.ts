@@ -1,5 +1,5 @@
 import path from "path";
-import type { LockDependencyGraph, PnpmImporterDependencies, PnpmLockFile } from "./types.js";
+import type { LockDependencyGraph, LockGraphDependencies, PnpmImporterDependencies, PnpmLockFile } from "./types.js";
 
 type DependencyMap = PnpmImporterDependencies | Record<string, string> | undefined;
 
@@ -17,30 +17,33 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
     { dependencies?: Record<string, string>; optionalDependencies?: Record<string, string> } | null
   > = (lockfileVersion >= 9 ? lockFile.snapshots : lockFile.packages) ?? {};
   for (const [key, entry] of Object.entries(entries)) {
-    graph.packages[key] = collectKeys([entry?.dependencies, entry?.optionalDependencies], getKey).dependencies;
+    graph.packages[key] = collectDependencies([entry?.dependencies, entry?.optionalDependencies], getKey).dependencies;
   }
 
   for (const [importerPath, importer] of Object.entries(lockFile.importers ?? { ".": lockFile })) {
-    const { dependencies, links } = collectKeys(
+    const { dependencies, links } = collectDependencies(
       [importer?.dependencies, importer?.devDependencies, importer?.optionalDependencies],
       getKey
     );
     graph.workspaces[importerPath] = {
       dependencies,
       // Link paths are relative to the importer's directory
-      links: links.map((link) => path.posix.join(importerPath, link)),
+      links: Object.fromEntries(
+        Object.entries(links).map(([name, link]) => [name, path.posix.join(importerPath, link)])
+      ),
     };
   }
 
   return graph;
 }
 
-function collectKeys(
+/** Each dependency's key (or `link:` path), by the name it's installed under */
+function collectDependencies(
   sections: DependencyMap[],
   getKey: (name: string, reference: string) => string
-): { dependencies: string[]; links: string[] } {
-  const dependencies = new Set<string>();
-  const links = new Set<string>();
+): { dependencies: LockGraphDependencies; links: { [name: string]: string } } {
+  const dependencies: LockGraphDependencies = {};
+  const links: { [name: string]: string } = {};
   for (const section of sections) {
     for (const [name, spec] of Object.entries(section ?? {})) {
       const reference = typeof spec === "string" ? spec : spec?.version;
@@ -48,13 +51,13 @@ function collectKeys(
         continue;
       }
       if (reference.startsWith("link:")) {
-        links.add(reference.slice("link:".length));
+        links[name] = reference.slice("link:".length);
       } else {
-        dependencies.add(getKey(name, reference));
+        dependencies[name] = getKey(name, reference);
       }
     }
   }
-  return { dependencies: [...dependencies], links: [...links] };
+  return { dependencies, links };
 }
 
 /**
