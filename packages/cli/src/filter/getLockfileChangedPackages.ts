@@ -9,8 +9,9 @@ export const pnpmLockfile = "pnpm-lock.yaml";
 
 /**
  * Compare each workspace package's resolved external dependencies (including transitive ones and those of linked
- * workspace packages) in `pnpm-lock.yaml` between the merge base with `since` and the working tree. This uses the
- * same dependency resolution as the cache hasher, so the selected packages match the packages whose cache keys change.
+ * workspace packages) in `pnpm-lock.yaml` between the merge base with `since` and the working tree. This compares the
+ * same fingerprint as the cache hasher (which includes which dependency name resolves to which package), so the
+ * selected packages match the packages whose cache keys change.
  *
  * @returns Names of packages whose resolved dependencies changed, or `undefined` if all packages should be
  * considered changed: the repo root's dependencies changed (they're available to every package), or the lock
@@ -48,7 +49,7 @@ export function getLockfileChangedPackages(params: {
     // Packages whose dependencies the lock file doesn't fully describe are considered changed (as in the cache hasher)
     const hasChanged = (resolve: (lockInfo: ParsedLock) => ResolvedDependencies): boolean => {
       const [base, current] = [resolve(baseLock), resolve(currentLock)];
-      return !base.complete || !current.complete || base.dependencies.join("\n") !== current.dependencies.join("\n");
+      return !base.complete || !current.complete || base.fingerprint.join("\n") !== current.fingerprint.join("\n");
     };
 
     if (hasChanged((lockInfo) => resolveRootDependencies({ root, lockInfo }))) {

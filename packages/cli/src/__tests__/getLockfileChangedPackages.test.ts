@@ -92,6 +92,33 @@ describe("getLockfileChangedPackages", () => {
     expect(packages).toEqual(["a", "b"]);
   });
 
+  it("returns packages whose dependency switched to a version that's reachable elsewhere", async () => {
+    // a reaches bar@2.0.0 and bar@2.0.1 either way, through foo and two aliases
+    const createLock = (fooBarVersion: string) => `lockfileVersion: '9.0'
+importers:
+  .: {}
+  packages/a:
+    dependencies:
+      foo: { specifier: ^1.0.0, version: 1.0.0 }
+      first: { specifier: 'npm:bar@*', version: bar@2.0.0 }
+      second: { specifier: 'npm:bar@*', version: bar@2.0.1 }
+  packages/b:
+    dependencies:
+      a: { specifier: '*', version: link:../a }
+snapshots:
+  foo@1.0.0:
+    dependencies:
+      bar: ${fooBarVersion}
+  bar@2.0.0: {}
+  bar@2.0.1: {}
+`;
+    await initMonorepo("lockfileChanges-edges", createLock("2.0.0"));
+    monorepo!.writeFiles({ "pnpm-lock.yaml": createLock("2.0.1") });
+
+    const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD" });
+    expect(packages).toEqual(["a", "b"]);
+  });
+
   it("compares committed lock file changes", async () => {
     await initMonorepo("lockfileChanges-committed");
     monorepo!.commitFiles({ "pnpm-lock.yaml": createPnpmLock({ barVersion: "2.0.1" }) });
