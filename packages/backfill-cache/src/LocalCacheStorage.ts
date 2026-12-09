@@ -35,7 +35,8 @@ export class LocalCacheStorage extends CacheStorage {
       dot: true,
     });
 
-    const madeDirs: Record<string, string> = {};
+    // Copies start before any mkdirp resolves, so share one mkdirp promise per folder.
+    const madeDirs = new Map<string, Promise<void>>();
 
     await Promise.all(
       files.map(async (file) => {
@@ -55,10 +56,12 @@ export class LocalCacheStorage extends CacheStorage {
         //   if (srcStat && destStat && srcStat.mtimeNs === destStat.mtimeNs) return;
 
         const destDir = path.dirname(dest);
-        if (!madeDirs[destDir]) {
-          await fs.mkdirp(destDir);
-          madeDirs[destDir] = destDir;
+        let madeDir = madeDirs.get(destDir);
+        if (!madeDir) {
+          madeDir = fs.mkdirp(destDir);
+          madeDirs.set(destDir, madeDir);
         }
+        await madeDir;
         await fs.copyFile(src, dest);
       })
     );
