@@ -166,11 +166,19 @@ baz@^3.0.0:
       omitPackageA?: boolean;
       /** Add an unused `snapshots` entry, which doesn't change any package's dependencies */
       extraSnapshot?: boolean;
+      /** The leaf version that foo uses (package-a reaches both leaf versions either way) */
+      fooLeafVersion?: string;
+      /** Swap which leaf versions package-a's aliases first and second resolve to */
+      swapAliases?: boolean;
     }
 
-    /** pnpm 9 lock file where package-a uses foo, package-b uses once, package-c links to package-b, and the root uses tool */
+    /**
+     * pnpm 9 lock file where package-a uses foo (which uses leaf) and two aliases of leaf, package-b uses once,
+     * package-c links to package-b, and the root uses tool
+     */
     function createPnpmLock(params: PnpmLockParams) {
-      const { wrappyVersion = "1.0.2", toolVersion = "1.0.0" } = params;
+      const { wrappyVersion = "1.0.2", toolVersion = "1.0.0", fooLeafVersion = "1.0.0" } = params;
+      const [firstLeaf, secondLeaf] = params.swapAliases ? ["2.0.0", "1.0.0"] : ["1.0.0", "2.0.0"];
       const packageA = params.omitPackageA
         ? ""
         : `
@@ -178,7 +186,13 @@ baz@^3.0.0:
     dependencies:
       foo:
         specifier: ^1.0.0
-        version: 1.0.0`;
+        version: 1.0.0
+      first:
+        specifier: npm:leaf@*
+        version: leaf@${firstLeaf}
+      second:
+        specifier: npm:leaf@*
+        version: leaf@${secondLeaf}`;
       return `lockfileVersion: '9.0'
 importers:
   .:
@@ -197,7 +211,11 @@ importers:
         specifier: '*'
         version: link:../package-b
 snapshots:
-  foo@1.0.0: {}
+  foo@1.0.0:
+    dependencies:
+      leaf: ${fooLeafVersion}
+  leaf@1.0.0: {}
+  leaf@2.0.0: {}
   once@1.4.0:
     dependencies:
       wrappy: ${wrappyVersion}
@@ -210,7 +228,11 @@ ${params.extraSnapshot ? "  unused@1.0.0: {}\n" : ""}`;
       const monorepo = await setupFixture("monorepo-pnpm");
       monorepo.writeFiles({
         "package.json": { name: "monorepo-pnpm", version: "0.1.0", private: true, devDependencies: { tool: "^1.0.0" } },
-        "packages/package-a/package.json": { name: "package-a", version: "0.1.0", dependencies: { foo: "^1.0.0" } },
+        "packages/package-a/package.json": {
+          name: "package-a",
+          version: "0.1.0",
+          dependencies: { foo: "^1.0.0", first: "npm:leaf@*", second: "npm:leaf@*" },
+        },
         "packages/package-c/package.json": { name: "package-c", version: "0.1.0", dependencies: { "package-b": "*" } },
         "pnpm-lock.yaml": createPnpmLock(lock),
       });
@@ -239,6 +261,19 @@ ${params.extraSnapshot ? "  unused@1.0.0: {}\n" : ""}`;
       // package-c links to package-b, which installs wrappy
       expect(transitiveChange.c).not.toEqual(original.c);
       expect(resolveExternalDependencies).not.toHaveBeenCalled();
+    });
+
+    it.each<{ desc: string; change: PnpmLockParams }>([
+      { desc: "a dependency switches to a version that's reachable elsewhere", change: { fooLeafVersion: "2.0.0" } },
+      { desc: "aliases switch targets", change: { swapAliases: true } },
+    ])("changes the hash when $desc", async ({ change }) => {
+      const { hashes: original } = await getPnpmHashes({});
+      // package-a reaches leaf@1.0.0 and leaf@2.0.0 in both lock files, and its package.json doesn't change
+      const { hashes: changed, warn } = await getPnpmHashes(change);
+
+      expect(changed.a).not.toEqual(original.a);
+      expect(changed.b).toEqual(original.b);
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it("changes every package hash when the repo root's resolved dependencies change", async () => {

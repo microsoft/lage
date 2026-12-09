@@ -59,9 +59,9 @@ describe("getWorkspaceDependencies", () => {
     const graph = readGraph(`pnpm-workspace-links/${lockFile}/pnpm-lock.yaml`);
 
     // a links to b, so b's dependencies (is-number@6.0.0) are included in a's
-    expect(getWorkspaceDependencies(graph, "packages/a")).toEqual({ dependencies: a, missing: [] });
-    expect(getWorkspaceDependencies(graph, "packages/b")).toEqual({ dependencies: b, missing: [] });
-    expect(getWorkspaceDependencies(graph, ".")).toEqual({ dependencies: root, missing: [] });
+    expect(getWorkspaceDependencies(graph, "packages/a")).toMatchObject({ dependencies: a, missing: [] });
+    expect(getWorkspaceDependencies(graph, "packages/b")).toMatchObject({ dependencies: b, missing: [] });
+    expect(getWorkspaceDependencies(graph, ".")).toMatchObject({ dependencies: root, missing: [] });
   });
 
   it.each([
@@ -130,7 +130,7 @@ describe("getWorkspaceDependencies", () => {
       snapshots: { "foo@1.0.0": {} },
     });
 
-    expect(getWorkspaceDependencies(graph, "packages/a")).toEqual({
+    expect(getWorkspaceDependencies(graph, "packages/a")).toMatchObject({
       dependencies: ["foo@1.0.0", "link:vendor/x"],
       missing: [],
     });
@@ -142,9 +142,114 @@ describe("getWorkspaceDependencies", () => {
       snapshots: { "foo@1.0.0": { dependencies: { bar: "2.0.0" } } },
     });
 
-    expect(getWorkspaceDependencies(graph, ".")).toEqual({
+    expect(getWorkspaceDependencies(graph, ".")).toMatchObject({
       dependencies: ["bar@2.0.0", "foo@1.0.0"],
       missing: ["bar@2.0.0"],
+    });
+  });
+
+  describe("edges", () => {
+    /**
+     * A lock file where app uses left, right and keeper, which use leaf@1.0.0, leaf@2.0.0 and leaf@1.0.0, and app
+     * installs x@1.0.0 and x@2.0.0 under the aliases first and second
+     */
+    function createGraphWithAliases(params: {
+      lockfileVersion: "6.0" | "9.0";
+      leftLeaf?: string;
+      swapAliases?: boolean;
+    }) {
+      const { lockfileVersion, leftLeaf = "1.0.0", swapAliases = false } = params;
+      const prefix = lockfileVersion === "6.0" ? "/" : "";
+      const [first, second] = swapAliases ? ["2.0.0", "1.0.0"] : ["1.0.0", "2.0.0"];
+      const entries: { [key: string]: { dependencies?: Record<string, string> } } = {
+        [`${prefix}left@1.0.0`]: { dependencies: { leaf: leftLeaf } },
+        [`${prefix}right@1.0.0`]: { dependencies: { leaf: "2.0.0" } },
+        [`${prefix}keeper@1.0.0`]: { dependencies: { leaf: "1.0.0", inner: `${prefix}x@${first}` } },
+        [`${prefix}leaf@1.0.0`]: {},
+        [`${prefix}leaf@2.0.0`]: {},
+        [`${prefix}x@1.0.0`]: {},
+        [`${prefix}x@2.0.0`]: {},
+      };
+      const dependency = (version: string) => ({ specifier: version, version });
+      return parsePnpmLock({
+        lockfileVersion,
+        importers: {
+          "packages/app": {
+            dependencies: {
+              left: dependency("1.0.0"),
+              right: dependency("1.0.0"),
+              keeper: dependency("1.0.0"),
+              first: { specifier: "npm:x@*", version: `${prefix}x@${first}` },
+              second: { specifier: "npm:x@*", version: `${prefix}x@${second}` },
+            },
+          },
+        },
+        ...(lockfileVersion === "6.0" ? { packages: entries } : { snapshots: entries }),
+      }).dependencyGraph!;
+    }
+
+    it.each(["6.0", "9.0"] as const)(
+      "in lockfileVersion %s, change when a dependency switches to a version that's reachable elsewhere",
+      (lockfileVersion) => {
+        const original = getWorkspaceDependencies(createGraphWithAliases({ lockfileVersion }), "packages/app")!;
+        const changed = getWorkspaceDependencies(
+          createGraphWithAliases({ lockfileVersion, leftLeaf: "2.0.0" }),
+          "packages/app"
+        )!;
+
+        // The same packages are reachable, but left now uses leaf@2.0.0
+        expect(changed.dependencies).toEqual(original.dependencies);
+        expect(changed.edges).not.toEqual(original.edges);
+      }
+    );
+
+    it.each(["6.0", "9.0"] as const)("in lockfileVersion %s, change when aliases switch targets", (lockfileVersion) => {
+      const original = getWorkspaceDependencies(createGraphWithAliases({ lockfileVersion }), "packages/app")!;
+      const swapped = getWorkspaceDependencies(
+        createGraphWithAliases({ lockfileVersion, swapAliases: true }),
+        "packages/app"
+      )!;
+
+      expect(swapped.dependencies).toEqual(original.dependencies);
+      expect(swapped.edges).not.toEqual(original.edges);
+    });
+
+    it("are the same for the same graph, whatever order the lock file lists entries in", () => {
+      const graph = createGraphWithAliases({ lockfileVersion: "9.0" });
+      const reversed = {
+        workspaces: graph.workspaces,
+        packages: Object.fromEntries(
+          Object.entries(graph.packages)
+            .reverse()
+            .map(([key, dependencies]) => [key, Object.fromEntries(Object.entries(dependencies).reverse())])
+        ),
+      };
+
+      expect(getWorkspaceDependencies(reversed, "packages/app")!.edges).toEqual(
+        getWorkspaceDependencies(graph, "packages/app")!.edges
+      );
+    });
+
+    it("include each reachable workspace package and installed package with its named dependencies", () => {
+      const graph = createGraph({
+        importers: {
+          "packages/a": {
+            dependencies: {
+              b: { specifier: "*", version: "link:../b" },
+              alias: { specifier: "npm:foo@1", version: "foo@1.0.0" },
+            },
+          },
+          "packages/b": {},
+        },
+        snapshots: { "foo@1.0.0": { optionalDependencies: { bar: "2.0.0" } }, "bar@2.0.0": {} },
+      });
+
+      expect(getWorkspaceDependencies(graph, "packages/a")!.edges).toEqual([
+        JSON.stringify(["package", "bar@2.0.0", []]),
+        JSON.stringify(["package", "foo@1.0.0", [["bar", "bar@2.0.0"]]]),
+        JSON.stringify(["workspace", "packages/a", [["alias", "foo@1.0.0"]], [["b", "packages/b"]]]),
+        JSON.stringify(["workspace", "packages/b", [], []]),
+      ]);
     });
   });
 });
