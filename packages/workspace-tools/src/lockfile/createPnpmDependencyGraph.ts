@@ -1,5 +1,11 @@
 import path from "path";
-import type { LockDependencyGraph, LockGraphDependencies, PnpmImporterDependencies, PnpmLockFile } from "./types.js";
+import type {
+  LockDependencyGraph,
+  LockGraphDependencies,
+  LockGraphNode,
+  PnpmImporterDependencies,
+  PnpmLockFile,
+} from "./types.js";
 
 type DependencyMap = PnpmImporterDependencies | Record<string, string> | undefined;
 
@@ -9,7 +15,9 @@ type DependencyMap = PnpmImporterDependencies | Record<string, string> | undefin
  */
 export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersion: number): LockDependencyGraph {
   const getKey = lockfileVersion >= 9 ? getDependencyKeyV9 : getDependencyKeyV6;
-  const graph: LockDependencyGraph = { workspaces: {}, packages: {} };
+  // Without a prototype, a path such as `constructor` isn't found as an inherited property
+  const graph: LockDependencyGraph = { workspaces: Object.create(null), packages: Object.create(null) };
+  let missingReference = false;
 
   // 9.0 stores dependency edges in `snapshots`. 6.0 stores them in `packages`.
   const entries: Record<
@@ -19,21 +27,29 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
   for (const [key, entry] of Object.entries(entries)) {
     const { dependencies, links } = collectDependencies([entry?.dependencies, entry?.optionalDependencies], getKey);
     // Links from installed packages (such as overrides with `link:`) are relative to the lock file's directory
-    graph.packages[key] = { dependencies, links: joinLinks(".", links) };
+    const node: LockGraphNode = { dependencies, links: joinLinks(".", links) };
+    // 9.0 stores resolutions in `packages`, keyed without the peer dependency and patch suffix
+    const integrity = getTarballIntegrity(lockFile.packages?.[lockfileVersion >= 9 ? removeSuffix(key) : key]);
+    if (integrity) {
+      node.integrity = integrity;
+    }
+    graph.packages[key] = node;
   }
 
   for (const [importerPath, importer] of Object.entries(lockFile.importers ?? { ".": lockFile })) {
     // The sections are combined on purpose. Tasks run with devDependencies installed, so moving a dependency
     // between sections doesn't change what's installed. The package's own package.json change is in its hash.
-    const { dependencies, links } = collectDependencies(
+    const { dependencies, links, missing } = collectDependencies(
       [importer?.dependencies, importer?.devDependencies, importer?.optionalDependencies],
       getKey
     );
+    missingReference = missingReference || missing;
     // Links from workspace packages are relative to the workspace package's directory
     graph.workspaces[importerPath] = { dependencies, links: joinLinks(importerPath, links) };
   }
 
-  if (lockFile.settings?.excludeLinksFromLockfile) {
+  // A dependency without a resolved version means the lock file is out of date or invalid
+  if (missingReference || lockFile.settings?.excludeLinksFromLockfile) {
     graph.incomplete = true;
   }
 
@@ -53,17 +69,37 @@ function joinLinks(baseDir: string, links: { [name: string]: string }): { [name:
   );
 }
 
-/** Each dependency's key (or `link:` path), by the name it's installed under */
+/**
+ * Get the integrity of a package installed from a tarball other than the registry (such as `file:foo.tgz`).
+ * The tarball's contents can change without changing the package's key, but its integrity changes.
+ */
+function getTarballIntegrity(packageEntry: { resolution?: { tarball?: string; integrity?: string } } | undefined) {
+  const resolution = packageEntry?.resolution;
+  return resolution?.tarball ? resolution.integrity : undefined;
+}
+
+/** Remove the peer dependency and patch suffix from a 9.0 `snapshots` key, like pnpm's `removeSuffix` */
+function removeSuffix(key: string): string {
+  const parenIndex = key.indexOf("(");
+  return parenIndex === -1 ? key : key.slice(0, parenIndex);
+}
+
+/**
+ * Each dependency's key (or `link:` path), by the name it's installed under.
+ * `missing` is true if a dependency has no resolved version.
+ */
 function collectDependencies(
   sections: DependencyMap[],
   getKey: (name: string, reference: string) => string
-): { dependencies: LockGraphDependencies; links: { [name: string]: string } } {
+): { dependencies: LockGraphDependencies; links: { [name: string]: string }; missing: boolean } {
   const dependencies: LockGraphDependencies = {};
   const links: { [name: string]: string } = {};
+  let missing = false;
   for (const section of sections) {
     for (const [name, spec] of Object.entries(section ?? {})) {
       const reference = typeof spec === "string" ? spec : spec?.version;
       if (!reference) {
+        missing = true;
         continue;
       }
       if (reference.startsWith("link:")) {
@@ -73,7 +109,7 @@ function collectDependencies(
       }
     }
   }
-  return { dependencies, links };
+  return { dependencies, links, missing };
 }
 
 /**

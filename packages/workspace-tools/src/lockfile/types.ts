@@ -53,6 +53,11 @@ export interface LockGraphNode {
    * Installed packages can have links too, such as when an override replaces a dependency with a `link:`.
    */
   links: { [name: string]: string };
+  /**
+   * Integrity of a package installed from a tarball other than the registry (such as `file:foo.tgz`).
+   * Replacing the tarball changes this, but not the package's key.
+   */
+  integrity?: string;
 }
 
 /** pnpm `pnpm-lock.yaml` format */
