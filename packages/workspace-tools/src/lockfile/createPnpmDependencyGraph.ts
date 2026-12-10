@@ -38,9 +38,17 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
   return graph;
 }
 
-/** Convert link paths relative to `baseDir` to paths relative to the lock file's directory */
+/**
+ * Convert link paths relative to `baseDir` to paths relative to the lock file's directory.
+ * Absolute paths (such as a link to another drive on Windows) are kept unchanged.
+ */
 function joinLinks(baseDir: string, links: { [name: string]: string }): { [name: string]: string } {
-  return Object.fromEntries(Object.entries(links).map(([name, link]) => [name, path.posix.join(baseDir, link)]));
+  return Object.fromEntries(
+    Object.entries(links).map(([name, link]) => [
+      name,
+      path.win32.isAbsolute(link) ? link : path.posix.join(baseDir, link),
+    ])
+  );
 }
 
 /** Each dependency's key (or `link:` path), by the name it's installed under */

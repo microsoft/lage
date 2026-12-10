@@ -136,6 +136,17 @@ describe("getWorkspaceDependencies", () => {
     });
   });
 
+  it.each(["/repo/vendor/x", "C:/repo/vendor/x"])("keeps absolute link %s unchanged", (link) => {
+    const graph = createGraph({
+      importers: { "packages/a": { dependencies: { x: { specifier: `link:${link}`, version: `link:${link}` } } } },
+    });
+
+    expect(getWorkspaceDependencies(graph, "packages/a")).toMatchObject({
+      dependencies: [`link:${link}`],
+      missing: [],
+    });
+  });
+
   it("reports dependency keys that aren't in the lock file", () => {
     const graph = createGraph({
       importers: { ".": { dependencies: { foo: { specifier: "^1.0.0", version: "1.0.0" } } } },
