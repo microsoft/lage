@@ -280,48 +280,61 @@ describe("getWorkspaceDependencies", () => {
       expect(swapped.edges).not.toEqual(original.edges);
     });
 
-    it.each([
-      { lockfileVersion: "6.0" as const, key: "file:vendor/foo.tgz", entry: "file:vendor/foo.tgz" },
-      // 9.0 keeps resolutions in `packages`, without the snapshot's peer dependency suffix
+    describe.each([
+      { lockfileVersion: "6.0" as const, key: "file:vendor/foo(beta).tgz", entry: "file:vendor/foo(beta).tgz" },
+      // 9.0 keeps resolutions in `packages`, without the snapshot's peer dependency suffix. The tarball's own
+      // parentheses aren't part of that suffix.
       {
         lockfileVersion: "9.0" as const,
-        key: "foo@file:vendor/foo.tgz(react@18.3.1)",
-        entry: "foo@file:vendor/foo.tgz",
+        key: "foo@file:vendor/foo(beta).tgz(react@18.3.1)",
+        entry: "foo@file:vendor/foo(beta).tgz",
       },
-    ])(
-      "in lockfileVersion $lockfileVersion, change when a tarball's integrity changes, but not a registry package's",
-      ({ lockfileVersion, key, entry }) => {
-        const createTarballGraph = (integrity: string) => {
-          const registryKey = lockfileVersion === "6.0" ? "/bar@1.0.0" : "bar@1.0.0";
-          const edges = { [key]: {}, [registryKey]: {} };
-          const packages = {
-            [entry]: { resolution: { integrity, tarball: "file:vendor/foo.tgz" } },
-            [registryKey]: { resolution: { integrity } },
-          };
-          return parsePnpmLock({
-            lockfileVersion,
-            importers: {
-              ".": {
-                dependencies: {
-                  foo: { specifier: "file:vendor/foo.tgz", version: key.replace(/^foo@/, "") },
-                  bar: { specifier: "^1.0.0", version: "1.0.0" },
-                },
+    ])("in lockfileVersion $lockfileVersion, a tarball's resolution", ({ lockfileVersion, key, entry }) => {
+      const registryKey = lockfileVersion === "6.0" ? "/bar@1.0.0" : "bar@1.0.0";
+      const createTarballGraph = (resolution: { tarball: string; integrity?: string }) => {
+        const packages = {
+          [entry]: { resolution },
+          // A registry package has no `tarball`, so its record doesn't include the resolution
+          [registryKey]: { resolution: { integrity: resolution.integrity ?? "sha512-registry" } },
+        };
+        return parsePnpmLock({
+          lockfileVersion,
+          importers: {
+            ".": {
+              dependencies: {
+                foo: { specifier: "file:vendor/foo(beta).tgz", version: key.replace(/^foo@/, "") },
+                bar: { specifier: "^1.0.0", version: "1.0.0" },
               },
             },
-            ...(lockfileVersion === "6.0"
-              ? { packages: { [key]: packages[entry], [registryKey]: packages[registryKey] } }
-              : { packages, snapshots: edges }),
-          }).dependencyGraph!;
-        };
-        const original = getWorkspaceDependencies(createTarballGraph("sha512-old"), ".")!;
-        const changed = getWorkspaceDependencies(createTarballGraph("sha512-new"), ".")!;
-
+          },
+          ...(lockfileVersion === "6.0"
+            ? { packages: { [key]: packages[entry], [registryKey]: packages[registryKey] } }
+            : { packages, snapshots: { [key]: {}, [registryKey]: {} } }),
+        }).dependencyGraph!;
+      };
+      const getChangedRecords = (
+        before: { tarball: string; integrity?: string },
+        after: { tarball: string; integrity?: string }
+      ) => {
+        const original = getWorkspaceDependencies(createTarballGraph(before), ".")!;
+        const changed = getWorkspaceDependencies(createTarballGraph(after), ".")!;
         expect(changed.dependencies).toEqual(original.dependencies);
-        expect(changed.edges).not.toEqual(original.edges);
-        const changedRecords = changed.edges.filter((record) => !original.edges.includes(record));
-        expect(changedRecords).toEqual([JSON.stringify(["package", key, [], [], "sha512-new"])]);
-      }
-    );
+        return changed.edges.filter((record) => !original.edges.includes(record));
+      };
+
+      it("changes the edges when its integrity changes", () => {
+        const tarball = "file:vendor/foo(beta).tgz";
+        expect(getChangedRecords({ tarball, integrity: "sha512-old" }, { tarball, integrity: "sha512-new" })).toEqual([
+          JSON.stringify(["package", key, [], [], tarball, "sha512-new"]),
+        ]);
+      });
+
+      it("changes the edges when its URL changes without an integrity", () => {
+        expect(
+          getChangedRecords({ tarball: "https://example.com/foo-1.tgz" }, { tarball: "https://example.com/foo-2.tgz" })
+        ).toEqual([JSON.stringify(["package", key, [], [], "https://example.com/foo-2.tgz", null])]);
+      });
+    });
 
     it("are the same for the same graph, whatever order the lock file lists entries in", () => {
       const graph = createGraphWithAliases({ lockfileVersion: "9.0" });

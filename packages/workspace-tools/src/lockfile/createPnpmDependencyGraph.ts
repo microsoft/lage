@@ -6,6 +6,7 @@ import type {
   PnpmImporterDependencies,
   PnpmLockFile,
 } from "./types.js";
+import { stripPeerAndPatchSuffix } from "./stripPeerAndPatchSuffix.js";
 
 type DependencyMap = PnpmImporterDependencies | Record<string, string> | undefined;
 
@@ -29,9 +30,9 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
     // Links from installed packages (such as overrides with `link:`) are relative to the lock file's directory
     const node: LockGraphNode = { dependencies, links: joinLinks(".", links) };
     // 9.0 stores resolutions in `packages`, keyed without the peer dependency and patch suffix
-    const integrity = getTarballIntegrity(lockFile.packages?.[lockfileVersion >= 9 ? removeSuffix(key) : key]);
-    if (integrity) {
-      node.integrity = integrity;
+    const tarball = getTarball(lockFile.packages?.[lockfileVersion >= 9 ? stripPeerAndPatchSuffix(key) : key]);
+    if (tarball) {
+      node.tarball = tarball;
     }
     graph.packages[key] = node;
   }
@@ -70,18 +71,19 @@ function joinLinks(baseDir: string, links: { [name: string]: string }): { [name:
 }
 
 /**
- * Get the integrity of a package installed from a tarball other than the registry (such as `file:foo.tgz`).
- * The tarball's contents can change without changing the package's key, but its integrity changes.
+ * Get the resolution of a package installed from a tarball other than the registry (such as `file:foo.tgz`).
+ * The tarball's URL or contents can change without changing the package's key. The integrity is optional.
  */
-function getTarballIntegrity(packageEntry: { resolution?: { tarball?: string; integrity?: string } } | undefined) {
+function getTarball(
+  packageEntry: { resolution?: { tarball?: string; integrity?: string } } | undefined
+): LockGraphNode["tarball"] {
   const resolution = packageEntry?.resolution;
-  return resolution?.tarball ? resolution.integrity : undefined;
-}
-
-/** Remove the peer dependency and patch suffix from a 9.0 `snapshots` key, like pnpm's `removeSuffix` */
-function removeSuffix(key: string): string {
-  const parenIndex = key.indexOf("(");
-  return parenIndex === -1 ? key : key.slice(0, parenIndex);
+  if (!resolution?.tarball) {
+    return undefined;
+  }
+  return resolution.integrity
+    ? { url: resolution.tarball, integrity: resolution.integrity }
+    : { url: resolution.tarball };
 }
 
 /**
