@@ -10,7 +10,7 @@ export type ParsedLock = {
   object: {
     [key in string]: LockDependency;
   };
-  /** Absolute path of the lock file, when known (set by `parseLockFile`) */
+  /** Absolute path of the lock file, when known (set by `parseLockFile`, or by `parsePnpmLockContent` when given a path) */
   lockFilePath?: string;
   /**
    * Exact dependency graph of the lock file. Currently this is only built for pnpm lockfileVersion 6.0 and 9.0, but
