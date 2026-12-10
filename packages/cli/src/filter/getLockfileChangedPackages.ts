@@ -15,7 +15,8 @@ export const pnpmLockfile = "pnpm-lock.yaml";
  *
  * @returns Names of packages whose resolved dependencies changed, or `undefined` if all packages should be
  * considered changed: the repo root's dependencies changed (they're available to every package), or the lock
- * file couldn't be compared (added, deleted, unreadable, unparseable, or older than lockfileVersion 6.0).
+ * file couldn't be compared (added, deleted, unreadable, unparseable, older than lockfileVersion 6.0, or written
+ * with pnpm's `excludeLinksFromLockfile` setting, which leaves out some dependencies).
  */
 export function getLockfileChangedPackages(params: {
   root: string;
@@ -43,6 +44,12 @@ export function getLockfileChangedPackages(params: {
     const currentLock = parsePnpmLockContent(fs.readFileSync(lockfilePath, "utf8"), lockfilePath);
     if (!baseLock.dependencyGraph || !currentLock.dependencyGraph) {
       logger.verbose(`${pnpmLockfile} has no dependency graph (lockfileVersion 5.x or earlier), so all packages are considered changed`);
+      return undefined;
+    }
+    if (baseLock.dependencyGraph.incomplete || currentLock.dependencyGraph.incomplete) {
+      logger.verbose(
+        `${pnpmLockfile} leaves out some dependencies (pnpm's excludeLinksFromLockfile setting), so all packages are considered changed`
+      );
       return undefined;
     }
 
