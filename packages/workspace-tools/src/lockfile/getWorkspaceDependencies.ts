@@ -28,7 +28,7 @@ export function getWorkspaceDependencies(
   graph: LockDependencyGraph,
   workspacePath: string
 ): { dependencies: string[]; edges: string[]; missing: string[] } | undefined {
-  if (!graph.workspaces[workspacePath]) {
+  if (!getNode(graph.workspaces, workspacePath)) {
     return undefined;
   }
 
@@ -57,7 +57,7 @@ export function getWorkspaceDependencies(
   // Workspace packages and installed packages can each lead to the other, so repeat until neither has pending work
   while (pendingWorkspaces.length || pendingPackages.length) {
     for (let current = pendingWorkspaces.pop(); current !== undefined; current = pendingWorkspaces.pop()) {
-      const workspace = graph.workspaces[current];
+      const workspace = getNode(graph.workspaces, current);
       if (workspace) {
         workspaceRecords.push(getRecord("workspace", current));
         addDependencies(workspace);
@@ -68,7 +68,7 @@ export function getWorkspaceDependencies(
     }
 
     for (let key = pendingPackages.pop(); key !== undefined; key = pendingPackages.pop()) {
-      const node = graph.packages[key];
+      const node = getNode(graph.packages, key);
       if (node) {
         addDependencies(node);
       } else {
@@ -80,7 +80,7 @@ export function getWorkspaceDependencies(
   const sortedDependencies = [...dependencies].sort();
   // Package records follow the sorted keys, so they don't need to be sorted again
   const packageRecords = sortedDependencies
-    .filter((key) => graph.packages[key])
+    .filter((key) => getNode(graph.packages, key))
     .map((key) => getRecord("package", key));
   return {
     dependencies: sortedDependencies,
@@ -102,13 +102,19 @@ function createRecordGetter(graph: LockDependencyGraph): (type: "workspace" | "p
     const cache = type === "workspace" ? workspaces : packages;
     let record = cache.get(id);
     if (record === undefined) {
-      const node = type === "workspace" ? graph.workspaces[id] : graph.packages[id];
+      const node = getNode(type === "workspace" ? graph.workspaces : graph.packages, id)!;
       // JSON keeps records unambiguous, since keys and paths can contain any separator
-      record = JSON.stringify([type, id, getSortedEntries(node.dependencies), getSortedEntries(node.links)]);
+      const fields = [type, id, getSortedEntries(node.dependencies), getSortedEntries(node.links)];
+      record = JSON.stringify(node.integrity ? [...fields, node.integrity] : fields);
       cache.set(id, record);
     }
     return record;
   };
+}
+
+/** Get a graph node without matching inherited properties (such as a path named `constructor`) */
+function getNode(nodes: { [id: string]: LockGraphNode }, id: string): LockGraphNode | undefined {
+  return Object.prototype.hasOwnProperty.call(nodes, id) ? nodes[id] : undefined;
 }
 
 function getSortedEntries(map: { [name: string]: string }): [string, string][] {

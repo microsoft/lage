@@ -147,6 +147,27 @@ describe("getWorkspaceDependencies", () => {
     });
   });
 
+  it("keeps links to directories named like inherited object properties", () => {
+    const graph = createGraph({
+      importers: { ".": { dependencies: { x: { specifier: "link:./constructor", version: "link:./constructor" } } } },
+    });
+    // Graphs built elsewhere can use plain objects
+    const plainGraph: LockDependencyGraph = {
+      workspaces: { ".": { dependencies: {}, links: { x: "toString" } } },
+      packages: {},
+    };
+
+    expect(getWorkspaceDependencies(graph, ".")).toMatchObject({ dependencies: ["link:constructor"], missing: [] });
+    expect(getWorkspaceDependencies(plainGraph, ".")).toMatchObject({ dependencies: ["link:toString"], missing: [] });
+    expect(getWorkspaceDependencies(plainGraph, "constructor")).toBeUndefined();
+  });
+
+  it("marks the graph incomplete if a workspace package's dependency has no resolved version", () => {
+    const graph = createGraph({ importers: { ".": { dependencies: { foo: { specifier: "^1.0.0" } } } } });
+
+    expect(graph.incomplete).toBe(true);
+  });
+
   it("reports dependency keys that aren't in the lock file", () => {
     const graph = createGraph({
       importers: { ".": { dependencies: { foo: { specifier: "^1.0.0", version: "1.0.0" } } } },
@@ -258,6 +279,49 @@ describe("getWorkspaceDependencies", () => {
       expect(swapped.dependencies).toEqual(original.dependencies);
       expect(swapped.edges).not.toEqual(original.edges);
     });
+
+    it.each([
+      { lockfileVersion: "6.0" as const, key: "file:vendor/foo.tgz", entry: "file:vendor/foo.tgz" },
+      // 9.0 keeps resolutions in `packages`, without the snapshot's peer dependency suffix
+      {
+        lockfileVersion: "9.0" as const,
+        key: "foo@file:vendor/foo.tgz(react@18.3.1)",
+        entry: "foo@file:vendor/foo.tgz",
+      },
+    ])(
+      "in lockfileVersion $lockfileVersion, change when a tarball's integrity changes, but not a registry package's",
+      ({ lockfileVersion, key, entry }) => {
+        const createTarballGraph = (integrity: string) => {
+          const registryKey = lockfileVersion === "6.0" ? "/bar@1.0.0" : "bar@1.0.0";
+          const edges = { [key]: {}, [registryKey]: {} };
+          const packages = {
+            [entry]: { resolution: { integrity, tarball: "file:vendor/foo.tgz" } },
+            [registryKey]: { resolution: { integrity } },
+          };
+          return parsePnpmLock({
+            lockfileVersion,
+            importers: {
+              ".": {
+                dependencies: {
+                  foo: { specifier: "file:vendor/foo.tgz", version: key.replace(/^foo@/, "") },
+                  bar: { specifier: "^1.0.0", version: "1.0.0" },
+                },
+              },
+            },
+            ...(lockfileVersion === "6.0"
+              ? { packages: { [key]: packages[entry], [registryKey]: packages[registryKey] } }
+              : { packages, snapshots: edges }),
+          }).dependencyGraph!;
+        };
+        const original = getWorkspaceDependencies(createTarballGraph("sha512-old"), ".")!;
+        const changed = getWorkspaceDependencies(createTarballGraph("sha512-new"), ".")!;
+
+        expect(changed.dependencies).toEqual(original.dependencies);
+        expect(changed.edges).not.toEqual(original.edges);
+        const changedRecords = changed.edges.filter((record) => !original.edges.includes(record));
+        expect(changedRecords).toEqual([JSON.stringify(["package", key, [], [], "sha512-new"])]);
+      }
+    );
 
     it("are the same for the same graph, whatever order the lock file lists entries in", () => {
       const graph = createGraphWithAliases({ lockfileVersion: "9.0" });
