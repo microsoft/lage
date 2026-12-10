@@ -23,6 +23,8 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
   }
 
   for (const [importerPath, importer] of Object.entries(lockFile.importers ?? { ".": lockFile })) {
+    // The sections are combined on purpose. Tasks run with devDependencies installed, so moving a dependency
+    // between sections doesn't change what's installed. The package's own package.json change is in its hash.
     const { dependencies, links } = collectDependencies(
       [importer?.dependencies, importer?.devDependencies, importer?.optionalDependencies],
       getKey
