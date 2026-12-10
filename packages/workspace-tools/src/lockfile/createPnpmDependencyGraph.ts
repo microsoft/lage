@@ -17,7 +17,9 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
     { dependencies?: Record<string, string>; optionalDependencies?: Record<string, string> } | null
   > = (lockfileVersion >= 9 ? lockFile.snapshots : lockFile.packages) ?? {};
   for (const [key, entry] of Object.entries(entries)) {
-    graph.packages[key] = collectDependencies([entry?.dependencies, entry?.optionalDependencies], getKey).dependencies;
+    const { dependencies, links } = collectDependencies([entry?.dependencies, entry?.optionalDependencies], getKey);
+    // Links from installed packages (such as overrides with `link:`) are relative to the lock file's directory
+    graph.packages[key] = { dependencies, links: joinLinks(".", links) };
   }
 
   for (const [importerPath, importer] of Object.entries(lockFile.importers ?? { ".": lockFile })) {
@@ -25,16 +27,20 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
       [importer?.dependencies, importer?.devDependencies, importer?.optionalDependencies],
       getKey
     );
-    graph.workspaces[importerPath] = {
-      dependencies,
-      // Link paths are relative to the importer's directory
-      links: Object.fromEntries(
-        Object.entries(links).map(([name, link]) => [name, path.posix.join(importerPath, link)])
-      ),
-    };
+    // Links from workspace packages are relative to the workspace package's directory
+    graph.workspaces[importerPath] = { dependencies, links: joinLinks(importerPath, links) };
+  }
+
+  if (lockFile.settings?.excludeLinksFromLockfile) {
+    graph.incomplete = true;
   }
 
   return graph;
+}
+
+/** Convert link paths relative to `baseDir` to paths relative to the lock file's directory */
+function joinLinks(baseDir: string, links: { [name: string]: string }): { [name: string]: string } {
+  return Object.fromEntries(Object.entries(links).map(([name, link]) => [name, path.posix.join(baseDir, link)]));
 }
 
 /** Each dependency's key (or `link:` path), by the name it's installed under */

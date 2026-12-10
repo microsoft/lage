@@ -170,6 +170,10 @@ baz@^3.0.0:
       fooLeafVersion?: string;
       /** Swap which leaf versions package-a's aliases first and second resolve to */
       swapAliases?: boolean;
+      /** Make foo link to package-b, as an override with `link:` would */
+      fooLinksToPackageB?: boolean;
+      /** Set pnpm's excludeLinksFromLockfile setting */
+      excludeLinks?: boolean;
     }
 
     /**
@@ -194,7 +198,7 @@ baz@^3.0.0:
         specifier: npm:leaf@*
         version: leaf@${secondLeaf}`;
       return `lockfileVersion: '9.0'
-importers:
+${params.excludeLinks ? "settings:\n  excludeLinksFromLockfile: true\n" : ""}importers:
   .:
     devDependencies:
       tool:
@@ -213,7 +217,7 @@ importers:
 snapshots:
   foo@1.0.0:
     dependencies:
-      leaf: ${fooLeafVersion}
+      leaf: ${fooLeafVersion}${params.fooLinksToPackageB ? "\n      package-b: link:packages/package-b" : ""}
   leaf@1.0.0: {}
   leaf@2.0.0: {}
   once@1.4.0:
@@ -263,6 +267,14 @@ ${params.extraSnapshot ? "  unused@1.0.0: {}\n" : ""}`;
       expect(resolveExternalDependencies).not.toHaveBeenCalled();
     });
 
+    it("changes the hash of a package that reaches a workspace package through an installed package's link", async () => {
+      const { hashes: original } = await getPnpmHashes({ fooLinksToPackageB: true });
+      const { hashes: transitiveChange } = await getPnpmHashes({ fooLinksToPackageB: true, wrappyVersion: "1.0.3" });
+
+      // package-a uses foo, which links to package-b, which installs wrappy
+      expect(transitiveChange.a).not.toEqual(original.a);
+    });
+
     it.each<{ desc: string; change: PnpmLockParams }>([
       { desc: "a dependency switches to a version that's reachable elsewhere", change: { fooLeafVersion: "2.0.0" } },
       { desc: "aliases switch targets", change: { swapAliases: true } },
@@ -293,6 +305,17 @@ ${params.extraSnapshot ? "  unused@1.0.0: {}\n" : ""}`;
       expect(unrelatedChange.b).toEqual(original.b);
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('"package-a"'));
+    });
+
+    it("hashes the whole lock file for every package when the lock file leaves out links, and warns once", async () => {
+      const { hashes: original, warn } = await getPnpmHashes({ excludeLinks: true });
+      const { hashes: unrelatedChange } = await getPnpmHashes({ excludeLinks: true, extraSnapshot: true });
+
+      expect(unrelatedChange.a).not.toEqual(original.a);
+      expect(unrelatedChange.b).not.toEqual(original.b);
+      expect(unrelatedChange.c).not.toEqual(original.c);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("excludeLinksFromLockfile"));
     });
   });
 

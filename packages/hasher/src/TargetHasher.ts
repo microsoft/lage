@@ -129,10 +129,18 @@ export class TargetHasher {
 
       parseLockFile(root).then((lockInfo) => {
         this.lockInfo = lockInfo;
-        const { fingerprint, complete } = resolveRootDependencies({ root, lockInfo });
-        this.rootDependencies = complete ? fingerprint : [...fingerprint, this.getIncompleteLockFileHash("the repo root")].sort();
       }),
-    ]);
+    ]).then(() => {
+      // Checking the root's links needs the workspace packages, so this waits for both
+      const lockInfo = this.lockInfo!;
+      if (lockInfo.dependencyGraph?.incomplete) {
+        this.logger?.warn(
+          `${lockInfo.lockFilePath ?? "The lock file"} leaves out some dependencies (such as with pnpm's excludeLinksFromLockfile setting), so any lock file change will invalidate every package's cache.`
+        );
+      }
+      const { fingerprint, complete } = resolveRootDependencies({ root, packageInfos: this.packageInfos, lockInfo });
+      this.rootDependencies = complete ? fingerprint : [...fingerprint, this.getIncompleteLockFileHash("the repo root")].sort();
+    });
 
     await this.initializedPromise;
 
@@ -231,9 +239,12 @@ export class TargetHasher {
    */
   private getIncompleteLockFileHash(description: string): string {
     const lockFilePath = this.lockInfo?.lockFilePath;
-    this.logger?.warn(
-      `Could not find all dependencies of ${description} in ${lockFilePath ?? "the lock file"}, so any lock file change will invalidate its cache.`
-    );
+    // An incomplete dependency graph affects every package, so it's reported once when initializing instead
+    if (!this.lockInfo?.dependencyGraph?.incomplete) {
+      this.logger?.warn(
+        `Could not find all dependencies of ${description} in ${lockFilePath ?? "the lock file"}, so any lock file change will invalidate its cache.`
+      );
+    }
     if (this.lockFileHash === undefined) {
       this.lockFileHash = lockFilePath ? hashStrings(fs.readFileSync(lockFilePath, "utf8")) : hashStrings(JSON.stringify(this.lockInfo));
     }

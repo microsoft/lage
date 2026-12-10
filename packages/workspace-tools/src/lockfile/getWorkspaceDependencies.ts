@@ -1,4 +1,4 @@
-import type { LockDependencyGraph } from "./types.js";
+import type { LockDependencyGraph, LockGraphNode } from "./types.js";
 
 /** Records of each graph's workspaces and packages, which are reused for every workspace package in the graph */
 const recordCache = new WeakMap<
@@ -9,10 +9,12 @@ const recordCache = new WeakMap<
 /**
  * Get the external packages that a workspace package installs, as sorted lock file keys. This includes transitive
  * dependencies and the dependencies of linked workspace packages (also transitively), since changes to those can
- * affect the package's tasks.
+ * affect the package's tasks. Links from installed packages (such as overrides with `link:`) are followed too.
  *
  * Keys identify exactly which install of a package is used, such as pnpm peer dependency and patch variants of the
- * same version. A link to a directory that isn't a workspace package is returned as `link:<path>`.
+ * same version. A link to a directory that isn't a workspace package in the lock file is returned as `link:<path>`.
+ * If that directory is a workspace package, the lock file is out of date, and callers should treat the result as
+ * incomplete. Also treat every result as incomplete if `graph.incomplete` is set.
  *
  * @param workspacePath The package directory relative to the lock file's directory, with `/` separators, or `.`
  * @returns `undefined` if the package isn't in the lock file. Otherwise:
@@ -37,37 +39,40 @@ export function getWorkspaceDependencies(
   const visitedWorkspaces = new Set<string>([workspacePath]);
   const pendingWorkspaces = [workspacePath];
   const pendingPackages: string[] = [];
-  const addPackages = (keys: string[]) => {
-    for (const key of keys) {
+  const addDependencies = (node: LockGraphNode) => {
+    for (const key of Object.values(node.dependencies)) {
       if (!dependencies.has(key)) {
         dependencies.add(key);
         pendingPackages.push(key);
       }
     }
-  };
-
-  for (let current = pendingWorkspaces.pop(); current !== undefined; current = pendingWorkspaces.pop()) {
-    const workspace = graph.workspaces[current];
-    if (!workspace) {
-      dependencies.add(`link:${current}`);
-      continue;
-    }
-    workspaceRecords.push(getRecord("workspace", current));
-    addPackages(Object.values(workspace.dependencies));
-    for (const link of Object.values(workspace.links)) {
+    for (const link of Object.values(node.links)) {
       if (!visitedWorkspaces.has(link)) {
         visitedWorkspaces.add(link);
         pendingWorkspaces.push(link);
       }
     }
-  }
+  };
 
-  for (let key = pendingPackages.pop(); key !== undefined; key = pendingPackages.pop()) {
-    const packageDependencies = graph.packages[key];
-    if (packageDependencies) {
-      addPackages(Object.values(packageDependencies));
-    } else {
-      missing.push(key);
+  // Workspace packages and installed packages can each lead to the other, so repeat until neither has pending work
+  while (pendingWorkspaces.length || pendingPackages.length) {
+    for (let current = pendingWorkspaces.pop(); current !== undefined; current = pendingWorkspaces.pop()) {
+      const workspace = graph.workspaces[current];
+      if (workspace) {
+        workspaceRecords.push(getRecord("workspace", current));
+        addDependencies(workspace);
+      } else {
+        dependencies.add(`link:${current}`);
+      }
+    }
+
+    for (let key = pendingPackages.pop(); key !== undefined; key = pendingPackages.pop()) {
+      const node = graph.packages[key];
+      if (node) {
+        addDependencies(node);
+      } else {
+        missing.push(key);
+      }
     }
   }
 
@@ -96,16 +101,9 @@ function createRecordGetter(graph: LockDependencyGraph): (type: "workspace" | "p
     const cache = type === "workspace" ? workspaces : packages;
     let record = cache.get(id);
     if (record === undefined) {
+      const node = type === "workspace" ? graph.workspaces[id] : graph.packages[id];
       // JSON keeps records unambiguous, since keys and paths can contain any separator
-      record =
-        type === "workspace"
-          ? JSON.stringify([
-              type,
-              id,
-              getSortedEntries(graph.workspaces[id].dependencies),
-              getSortedEntries(graph.workspaces[id].links),
-            ])
-          : JSON.stringify([type, id, getSortedEntries(graph.packages[id])]);
+      record = JSON.stringify([type, id, getSortedEntries(node.dependencies), getSortedEntries(node.links)]);
       cache.set(id, record);
     }
     return record;

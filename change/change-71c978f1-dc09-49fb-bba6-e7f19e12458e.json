@@ -2,14 +2,14 @@
   "changes": [
     {
       "type": "minor",
-      "comment": "For pnpm lock files (lockfileVersion 6.0 and 9.0), hash each package's exact resolved external dependencies (including peer and patch variants), including those of workspace packages it links to, as named dependency edges (so a dependency that switches to a version that's reachable elsewhere still changes the hash), and include the repo root's resolved dependencies in every package target hash. If the lock file doesn't fully describe a package's dependencies, its hash includes the whole lock file and a warning is logged. Previously pnpm dependencies were looked up by package.json range, which pnpm lock files don't contain, so lock file changes only invalidated the cache via `environmentGlob`. Adds `resolveWorkspaceDependencies` and `resolveRootDependencies`.",
+      "comment": "For pnpm lock files (lockfileVersion 6.0 and 9.0), hash each package's exact resolved external dependencies (including peer and patch variants), including those of workspace packages it links to (directly, or through `link:` dependencies of installed packages such as overrides), as named dependency edges (so a dependency that switches to a version that's reachable elsewhere still changes the hash), and include the repo root's resolved dependencies in every package target hash. If the lock file doesn't fully describe a package's dependencies (for example, a linked workspace package is missing from it, or pnpm's `excludeLinksFromLockfile` setting is on), its hash includes the whole lock file and a warning is logged. Previously pnpm dependencies were looked up by package.json range, which pnpm lock files don't contain, so lock file changes only invalidated the cache via `environmentGlob`. Adds `resolveWorkspaceDependencies` and `resolveRootDependencies`.",
       "packageName": "@lage-run/hasher",
       "email": "1581488+christiango@users.noreply.github.com",
       "dependentChangeType": "patch"
     },
     {
       "type": "patch",
-      "comment": "Add `ParsedLock.dependencyGraph`, the exact dependency graph of a lock file, which keeps dependency names and peer and patch variants (currently only built for pnpm lockfileVersion 6.0 and 9.0), and `getWorkspaceDependencies` to get the packages a workspace package installs from it (including through workspace links) and canonical records of the dependency edges it reaches. Add `ParsedLock.lockFilePath` (set by `parseLockFile`) and `parsePnpmLockContent` to parse `pnpm-lock.yaml` content.",
+      "comment": "Add `ParsedLock.dependencyGraph`, the exact dependency graph of a lock file, which keeps dependency names and peer and patch variants (currently only built for pnpm lockfileVersion 6.0 and 9.0), and `getWorkspaceDependencies` to get the packages a workspace package installs from it (following `link:` dependencies of workspace packages and installed packages) and canonical records of the dependency edges it reaches. The graph is marked `incomplete` when pnpm's `excludeLinksFromLockfile` setting is on. Add `ParsedLock.lockFilePath` (set by `parseLockFile`) and `parsePnpmLockContent` to parse `pnpm-lock.yaml` content.",
       "packageName": "workspace-tools",
       "email": "1581488+christiango@users.noreply.github.com",
       "dependentChangeType": "patch"

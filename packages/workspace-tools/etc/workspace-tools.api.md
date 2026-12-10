@@ -484,11 +484,12 @@ export type LockDependency = {
 
 // @public
 export interface LockDependencyGraph {
+    incomplete?: boolean;
     packages: {
-        [key: string]: LockGraphDependencies;
+        [key: string]: LockGraphNode;
     };
     workspaces: {
-        [workspacePath: string]: LockGraphWorkspace;
+        [workspacePath: string]: LockGraphNode;
     };
 }
 
@@ -498,7 +499,7 @@ export type LockGraphDependencies = {
 };
 
 // @public
-export interface LockGraphWorkspace {
+export interface LockGraphNode {
     dependencies: LockGraphDependencies;
     links: {
         [name: string]: string;
@@ -720,6 +721,9 @@ export interface PnpmLockFile {
     optionalDependencies?: PnpmImporterDependencies;
     packages?: {
         [name: string]: any;
+    };
+    settings?: {
+        excludeLinksFromLockfile?: boolean;
     };
     snapshots?: {
         [name: string]: {
