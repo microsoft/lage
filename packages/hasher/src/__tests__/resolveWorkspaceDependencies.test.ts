@@ -26,6 +26,11 @@ importers:
       foo:
         specifier: 'catalog:'
         version: 1.0.0(react@18.0.0)
+packages:
+  foo@1.0.0:
+    resolution: {integrity: sha512-foo}
+  bar@2.0.0:
+    resolution: {integrity: sha512-bar}
 snapshots:
   foo@1.0.0(react@18.0.0):
     dependencies:

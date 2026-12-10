@@ -168,6 +168,18 @@ describe("getWorkspaceDependencies", () => {
     expect(graph.incomplete).toBe(true);
   });
 
+  it("marks a 9.0 graph incomplete if a snapshot has no resolution in packages", () => {
+    const createLock = (packages: PnpmLockFile["packages"]) =>
+      createGraph({
+        importers: { ".": { dependencies: { foo: { specifier: "^1.0.0", version: "1.0.0(react@18.3.1)" } } } },
+        packages,
+        snapshots: { "foo@1.0.0(react@18.3.1)": {} },
+      });
+
+    expect(createLock({ "foo@1.0.0": { resolution: { integrity: "sha512-foo" } } }).incomplete).toBeUndefined();
+    expect(createLock({}).incomplete).toBe(true);
+  });
+
   it("reports dependency keys that aren't in the lock file", () => {
     const graph = createGraph({
       importers: { ".": { dependencies: { foo: { specifier: "^1.0.0", version: "1.0.0" } } } },
@@ -289,6 +301,8 @@ describe("getWorkspaceDependencies", () => {
         key: "foo@file:vendor/foo(beta).tgz(react@18.3.1)",
         entry: "foo@file:vendor/foo(beta).tgz",
       },
+      // Without a peer dependency suffix, the key is the resolution's exact key, even if it ends in parentheses
+      { lockfileVersion: "9.0" as const, key: "foo@file:vendor/foo(1)", entry: "foo@file:vendor/foo(1)" },
     ])("in lockfileVersion $lockfileVersion, a tarball's resolution", ({ lockfileVersion, key, entry }) => {
       const registryKey = lockfileVersion === "6.0" ? "/bar@1.0.0" : "bar@1.0.0";
       const createTarballGraph = (resolution: { tarball: string; integrity?: string }) => {

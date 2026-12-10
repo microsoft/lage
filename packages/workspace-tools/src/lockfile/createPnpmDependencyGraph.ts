@@ -29,8 +29,15 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
     const { dependencies, links } = collectDependencies([entry?.dependencies, entry?.optionalDependencies], getKey);
     // Links from installed packages (such as overrides with `link:`) are relative to the lock file's directory
     const node: LockGraphNode = { dependencies, links: joinLinks(".", links) };
-    // 9.0 stores resolutions in `packages`, keyed without the peer dependency and patch suffix
-    const tarball = getTarball(lockFile.packages?.[lockfileVersion >= 9 ? stripPeerAndPatchSuffix(key) : key]);
+    let packageEntry = lockFile.packages?.[key];
+    if (lockfileVersion >= 9 && !packageEntry) {
+      // 9.0 stores resolutions in `packages`, keyed without the peer dependency and patch suffix. The exact key
+      // is tried first, since a tarball path can end in parentheses that aren't a suffix.
+      packageEntry = lockFile.packages?.[stripPeerAndPatchSuffix(key)];
+      // Every 9.0 snapshot has a resolution. If it can't be found, a tarball change could be missed.
+      missingReference = missingReference || !packageEntry;
+    }
+    const tarball = getTarball(packageEntry);
     if (tarball) {
       node.tarball = tarball;
     }
@@ -49,7 +56,8 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
     graph.workspaces[importerPath] = { dependencies, links: joinLinks(importerPath, links) };
   }
 
-  // A dependency without a resolved version means the lock file is out of date or invalid
+  // A dependency without a resolved version, or a 9.0 snapshot without a resolution, means the lock file is out
+  // of date or invalid
   if (missingReference || lockFile.settings?.excludeLinksFromLockfile) {
     graph.incomplete = true;
   }

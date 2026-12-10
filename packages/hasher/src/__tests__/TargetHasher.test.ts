@@ -214,7 +214,20 @@ ${params.excludeLinks ? "settings:\n  excludeLinksFromLockfile: true\n" : ""}imp
       package-b:
         specifier: '*'
         version: link:../package-b
-snapshots:
+packages:
+  foo@1.0.0:
+    resolution: {integrity: sha512-foo}
+  leaf@1.0.0:
+    resolution: {integrity: sha512-leaf1}
+  leaf@2.0.0:
+    resolution: {integrity: sha512-leaf2}
+  once@1.4.0:
+    resolution: {integrity: sha512-once}
+  wrappy@${wrappyVersion}:
+    resolution: {integrity: sha512-wrappy}
+  tool@${toolVersion}:
+    resolution: {integrity: sha512-tool}
+${params.extraSnapshot ? "  unused@1.0.0:\n    resolution: {integrity: sha512-unused}\n" : ""}snapshots:
   foo@1.0.0:
     dependencies:
       leaf: ${fooLeafVersion}${params.fooLinksToPackageB ? "\n      package-b: link:packages/package-b" : ""}
