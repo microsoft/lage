@@ -52,7 +52,7 @@ export function getLockfileChangedPackages(params: {
       return !base.complete || !current.complete || base.fingerprint.join("\n") !== current.fingerprint.join("\n");
     };
 
-    if (hasChanged((lockInfo) => resolveRootDependencies({ root, lockInfo }))) {
+    if (hasChanged((lockInfo) => resolveRootDependencies({ root, packageInfos, lockInfo }))) {
       logger.verbose(`Repo root dependencies changed in ${pnpmLockfile}, so all packages are considered changed`);
       return undefined;
     }

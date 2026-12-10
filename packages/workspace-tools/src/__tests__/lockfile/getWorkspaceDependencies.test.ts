@@ -148,6 +148,40 @@ describe("getWorkspaceDependencies", () => {
     });
   });
 
+  // pnpm writes these links relative to the lock file's directory, such as for an override to `link:./packages/tool`
+  it.each(["6.0", "9.0"] as const)(
+    "in lockfileVersion %s, follows links from installed packages to workspace packages",
+    (lockfileVersion) => {
+      const prefix = lockfileVersion === "6.0" ? "/" : "";
+      const createLinkGraph = (kindOfVersion: string) => {
+        const entries = {
+          [`${prefix}is-odd@3.0.1`]: {
+            dependencies: { "is-number": "link:packages/tool", sleep: "link:patches/sleep" },
+          },
+          [`${prefix}kind-of@${kindOfVersion}`]: {},
+        };
+        return parsePnpmLock({
+          lockfileVersion,
+          importers: {
+            "packages/app": { dependencies: { "is-odd": { specifier: "3.0.1", version: "3.0.1" } } },
+            "packages/tool": { dependencies: { "kind-of": { specifier: "^6.0.0", version: kindOfVersion } } },
+          },
+          ...(lockfileVersion === "6.0" ? { packages: entries } : { snapshots: entries }),
+        }).dependencyGraph!;
+      };
+
+      const original = getWorkspaceDependencies(createLinkGraph("6.0.2"), "packages/app")!;
+      const changed = getWorkspaceDependencies(createLinkGraph("6.0.3"), "packages/app")!;
+
+      // patches/sleep isn't a workspace package, so it's kept as a link
+      expect(original).toMatchObject({
+        dependencies: [`${prefix}is-odd@3.0.1`, `${prefix}kind-of@6.0.2`, "link:patches/sleep"],
+        missing: [],
+      });
+      expect(changed.edges).not.toEqual(original.edges);
+    }
+  );
+
   describe("edges", () => {
     /**
      * A lock file where app uses left, right and keeper, which use leaf@1.0.0, leaf@2.0.0 and leaf@1.0.0, and app
@@ -221,7 +255,10 @@ describe("getWorkspaceDependencies", () => {
         packages: Object.fromEntries(
           Object.entries(graph.packages)
             .reverse()
-            .map(([key, dependencies]) => [key, Object.fromEntries(Object.entries(dependencies).reverse())])
+            .map(([key, node]) => [
+              key,
+              { dependencies: Object.fromEntries(Object.entries(node.dependencies).reverse()), links: node.links },
+            ])
         ),
       };
 
@@ -245,8 +282,8 @@ describe("getWorkspaceDependencies", () => {
       });
 
       expect(getWorkspaceDependencies(graph, "packages/a")!.edges).toEqual([
-        JSON.stringify(["package", "bar@2.0.0", []]),
-        JSON.stringify(["package", "foo@1.0.0", [["bar", "bar@2.0.0"]]]),
+        JSON.stringify(["package", "bar@2.0.0", [], []]),
+        JSON.stringify(["package", "foo@1.0.0", [["bar", "bar@2.0.0"]], []]),
         JSON.stringify(["workspace", "packages/a", [["alias", "foo@1.0.0"]], [["b", "packages/b"]]]),
         JSON.stringify(["workspace", "packages/b", [], []]),
       ]);

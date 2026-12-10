@@ -64,6 +64,7 @@ export interface ResolvedDependencies {
 // @public
 export function resolveRootDependencies(params: {
     root: string;
+    packageInfos: PackageInfos;
     lockInfo: ParsedLock;
 }): ResolvedDependencies;
 

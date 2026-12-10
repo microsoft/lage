@@ -19,7 +19,7 @@ export type {
   LockDependency,
   LockDependencyGraph,
   LockGraphDependencies,
-  LockGraphWorkspace,
+  LockGraphNode,
   NpmLockFile,
   NpmSymlinkInfo,
   NpmWorkspacesInfo,

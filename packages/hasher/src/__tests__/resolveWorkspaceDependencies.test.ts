@@ -15,10 +15,11 @@ describe("resolveWorkspaceDependencies", () => {
   const root = path.resolve("/repo");
   const packageInfos = {} as PackageInfos;
 
-  function createLock(params: { importerPath: string; lockFilePath?: string; omitBar?: boolean }): ParsedLock {
+  function createLock(params: { importerPath: string; lockFilePath?: string; omitBar?: boolean; excludeLinks?: boolean }): ParsedLock {
     const lockInfo = parsePnpmLockContent(
       `
 lockfileVersion: '9.0'
+${params.excludeLinks ? "settings:\n  excludeLinksFromLockfile: true" : ""}
 importers:
   ${params.importerPath}:
     dependencies:
@@ -46,8 +47,8 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
       // One hash of the graph's records for everything the package reaches
       fingerprint: [
         hashRecords([
-          JSON.stringify(["package", "bar@2.0.0", []]),
-          JSON.stringify(["package", "foo@1.0.0(react@18.0.0)", [["bar", "bar@2.0.0"]]]),
+          JSON.stringify(["package", "bar@2.0.0", [], []]),
+          JSON.stringify(["package", "foo@1.0.0(react@18.0.0)", [["bar", "bar@2.0.0"]], []]),
           JSON.stringify(["workspace", "packages/a", [["foo", "foo@1.0.0(react@18.0.0)"]], []]),
         ]),
       ],
@@ -88,14 +89,46 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
     // The "." importer is common/temp
     const lockInfo = createLock({ importerPath: ".", lockFilePath: path.join(root, "common/config/rush/pnpm-lock.yaml") });
 
-    expect(resolveRootDependencies({ root, lockInfo })).toEqual({ dependencies: [], fingerprint: [], complete: true });
+    expect(resolveRootDependencies({ root, packageInfos, lockInfo })).toEqual({ dependencies: [], fingerprint: [], complete: true });
   });
 
   it.each([
     { desc: "the package isn't in the lock file", lockInfo: createLock({ importerPath: "packages/other" }) },
     { desc: "a dependency key isn't in the lock file", lockInfo: createLock({ importerPath: "packages/a", omitBar: true }) },
+    {
+      desc: "the lock file leaves out links (pnpm's excludeLinksFromLockfile)",
+      lockInfo: createLock({ importerPath: "packages/a", excludeLinks: true }),
+    },
   ])("is incomplete when $desc", ({ lockInfo }) => {
     expect(resolve(lockInfo).complete).toBe(false);
+  });
+
+  it("is incomplete when the package links to a workspace package that isn't in the lock file", () => {
+    const lockInfo = parsePnpmLockContent(`
+lockfileVersion: '9.0'
+importers:
+  packages/a:
+    dependencies:
+      b:
+        specifier: workspace:*
+        version: link:../b
+      vendored:
+        specifier: link:../../vendor/x
+        version: link:../../vendor/x
+`);
+    const resolveWith = (workspacePackages: PackageInfos) =>
+      resolveWorkspaceDependencies({
+        root,
+        packageDir: path.join(root, "packages/a"),
+        dependencies: {},
+        packageInfos: workspacePackages,
+        lockInfo,
+      });
+    const packageB = { name: "b", version: "1.0.0", packageJsonPath: path.join(root, "packages/b/package.json") };
+
+    // vendor/x isn't a workspace package, so linking to it doesn't install anything
+    expect(resolveWith({})).toMatchObject({ dependencies: ["link:packages/b", "link:vendor/x"], complete: true });
+    expect(resolveWith({ b: packageB }).complete).toBe(false);
   });
 
   it("uses package.json ranges when the parsed lock file has no dependency graph", () => {
@@ -128,6 +161,6 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
       expected: [],
     },
   ])("resolves root dependencies from $desc", ({ lockInfo, expected }) => {
-    expect(resolveRootDependencies({ root, lockInfo })).toMatchObject({ dependencies: expected, complete: true });
+    expect(resolveRootDependencies({ root, packageInfos, lockInfo })).toMatchObject({ dependencies: expected, complete: true });
   });
 });

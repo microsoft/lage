@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 import { setupFixture, type FixtureName } from "@lage-run/test-utilities";
 import { makeLogger } from "backfill-logger";
 import fs from "fs-extra";
@@ -131,6 +131,37 @@ describe("LocalCacheStorage", () => {
         hash: "incorrect_hash",
         expectFailure: true,
       });
+    });
+
+    it("creates each destination folder once per restore", async () => {
+      const { cacheStorage, internalCacheFolder, fixtureLocation } =
+        setupCacheStorage("basic");
+      const hash = "mkdir-once-hash";
+      const cachedFiles = ["lib/a.js", "lib/b.js", "lib/c.js", "dist/d.js"];
+      for (const file of cachedFiles) {
+        fs.outputFileSync(
+          path.join(fixtureLocation, internalCacheFolder, hash, file),
+          ""
+        );
+      }
+
+      const mkdirpSpy = jest.spyOn(fs, "mkdirp");
+      try {
+        expect(await cacheStorage.fetch(hash)).toBe(true);
+        const madeDirs = mkdirpSpy.mock.calls.map((call) => call[0]);
+        expect(madeDirs.sort()).toEqual(
+          [
+            path.join(fixtureLocation, "dist"),
+            path.join(fixtureLocation, "lib"),
+          ].sort()
+        );
+      } finally {
+        mkdirpSpy.mockRestore();
+      }
+
+      for (const file of cachedFiles) {
+        expect(fs.existsSync(path.join(fixtureLocation, file))).toBe(true);
+      }
     });
   });
 

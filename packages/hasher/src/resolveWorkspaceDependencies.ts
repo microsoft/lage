@@ -5,6 +5,8 @@ import { getWorkspaceDependencies, type PackageInfos, type ParsedLock } from "wo
 
 /** Hash of each dependency graph record, by parsed lock file, since many packages share the same records */
 const recordHashCache = new WeakMap<ParsedLock, Map<string, string>>();
+/** Absolute directory of each workspace package */
+const packageDirsCache = new WeakMap<PackageInfos, Set<string>>();
 
 export interface ResolvedDependencies {
   /** External dependencies as `name@version` strings, or exact lock file keys (which can include peer or patch suffixes) */
@@ -17,8 +19,9 @@ export interface ResolvedDependencies {
    */
   fingerprint: string[];
   /**
-   * False if `lockInfo.dependencyGraph` doesn't fully describe the dependencies (the package or some
-   * dependency keys are missing). Callers should then treat any lock file change as a change to the package.
+   * False if `lockInfo.dependencyGraph` doesn't fully describe the dependencies: the package, a linked workspace
+   * package or some dependency keys are missing, or the lock file leaves out some dependencies (such as with pnpm's
+   * `excludeLinksFromLockfile`). Callers should then treat any lock file change as a change to the package.
    */
   complete: boolean;
 }
@@ -41,17 +44,14 @@ export function resolveWorkspaceDependencies(params: {
   packageInfos: PackageInfos;
   lockInfo: ParsedLock;
 }): ResolvedDependencies {
-  const { root, packageDir, dependencies, packageInfos, lockInfo } = params;
+  const { dependencies, packageInfos, lockInfo } = params;
 
   if (!lockInfo.dependencyGraph) {
     const resolved = resolveExternalDependencies(dependencies, packageInfos, lockInfo);
     return { dependencies: resolved, fingerprint: [...resolved].sort(), complete: true };
   }
 
-  const result = getWorkspaceDependencies(lockInfo.dependencyGraph, getImporterPath(lockInfo, root, packageDir));
-  return result
-    ? { dependencies: result.dependencies, fingerprint: [hashEdges(lockInfo, result.edges)], complete: !result.missing.length }
-    : { dependencies: [], fingerprint: [], complete: false };
+  return resolveFromGraph(params) ?? { dependencies: [], fingerprint: [], complete: false };
 }
 
 /**
@@ -59,17 +59,57 @@ export function resolveWorkspaceDependencies(params: {
  * Returns no dependencies if it isn't set, or if the root's dependencies weren't installed (it isn't a workspace
  * in the lock file, as in Rush repos).
  */
-export function resolveRootDependencies(params: { root: string; lockInfo: ParsedLock }): ResolvedDependencies {
-  const { root, lockInfo } = params;
-  const result = lockInfo.dependencyGraph && getWorkspaceDependencies(lockInfo.dependencyGraph, getImporterPath(lockInfo, root, root));
-  return result
-    ? { dependencies: result.dependencies, fingerprint: [hashEdges(lockInfo, result.edges)], complete: !result.missing.length }
-    : { dependencies: [], fingerprint: [], complete: true };
+export function resolveRootDependencies(params: {
+  root: string;
+  /** Workspace packages, to check that the ones the root links to are in the lock file */
+  packageInfos: PackageInfos;
+  lockInfo: ParsedLock;
+}): ResolvedDependencies {
+  return (
+    (params.lockInfo.dependencyGraph && resolveFromGraph({ ...params, packageDir: params.root })) ?? {
+      dependencies: [],
+      fingerprint: [],
+      complete: true,
+    }
+  );
 }
 
-/** Get a package directory's key in the lock file's workspaces (pnpm `importers`) */
-function getImporterPath(lockInfo: ParsedLock, root: string, packageDir: string): string {
-  return path.relative(getImportersDir(lockInfo, root), packageDir).replace(/\\/g, "/") || ".";
+/** Resolve a package's dependencies from `lockInfo.dependencyGraph`, or `undefined` if the package isn't in it */
+function resolveFromGraph(params: {
+  root: string;
+  packageDir: string;
+  packageInfos: PackageInfos;
+  lockInfo: ParsedLock;
+}): ResolvedDependencies | undefined {
+  const { root, packageDir, packageInfos, lockInfo } = params;
+  const graph = lockInfo.dependencyGraph!;
+  const importersDir = getImportersDir(lockInfo, root);
+  const result = getWorkspaceDependencies(graph, path.relative(importersDir, packageDir).replace(/\\/g, "/") || ".");
+  if (!result) {
+    return undefined;
+  }
+
+  // pnpm records every workspace package, so a link to one that isn't in the lock file means it's out of date.
+  // Links to other directories (outside the workspace) don't install anything.
+  const packageDirs = getPackageDirs(packageInfos);
+  const linksToMissingWorkspace = result.dependencies.some(
+    (dependency) => dependency.startsWith("link:") && packageDirs.has(path.resolve(importersDir, dependency.slice("link:".length)))
+  );
+
+  return {
+    dependencies: result.dependencies,
+    fingerprint: [hashEdges(lockInfo, result.edges)],
+    complete: !graph.incomplete && !result.missing.length && !linksToMissingWorkspace,
+  };
+}
+
+function getPackageDirs(packageInfos: PackageInfos): Set<string> {
+  let packageDirs = packageDirsCache.get(packageInfos);
+  if (!packageDirs) {
+    packageDirs = new Set(Object.values(packageInfos).map((info) => path.resolve(path.dirname(info.packageJsonPath))));
+    packageDirsCache.set(packageInfos, packageDirs);
+  }
+  return packageDirs;
 }
 
 /**

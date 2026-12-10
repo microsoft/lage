@@ -28,9 +28,14 @@ export type ParsedLock = {
  */
 export interface LockDependencyGraph {
   /** Workspace packages, keyed by directory relative to the lock file's directory, with `/` separators (`.` for the root) */
-  workspaces: { [workspacePath: string]: LockGraphWorkspace };
-  /** Each installed package's dependencies (including optional dependencies), keyed by the package's key */
-  packages: { [key: string]: LockGraphDependencies };
+  workspaces: { [workspacePath: string]: LockGraphNode };
+  /** Installed packages, keyed by the package's key */
+  packages: { [key: string]: LockGraphNode };
+  /**
+   * True if the lock file leaves out some dependencies, so no result from this graph is complete.
+   * pnpm leaves out `link:` dependencies when its `excludeLinksFromLockfile` setting is on.
+   */
+  incomplete?: boolean;
 }
 
 /**
@@ -39,11 +44,14 @@ export interface LockDependencyGraph {
  */
 export type LockGraphDependencies = { [name: string]: string };
 
-/** Dependencies of a workspace package in a {@link LockDependencyGraph} */
-export interface LockGraphWorkspace {
-  /** Installed (non-workspace) packages, by dependency name */
+/** Dependencies of a workspace package or an installed package in a {@link LockDependencyGraph} */
+export interface LockGraphNode {
+  /** Installed (non-workspace) packages, by dependency name (including optional dependencies) */
   dependencies: LockGraphDependencies;
-  /** Linked directories, by dependency name, relative to the lock file's directory (usually other workspace packages) */
+  /**
+   * Linked directories, by dependency name, relative to the lock file's directory (usually workspace packages).
+   * Installed packages can have links too, such as when an override replaces a dependency with a `link:`.
+   */
   links: { [name: string]: string };
 }
 
@@ -51,6 +59,8 @@ export interface LockGraphWorkspace {
 export interface PnpmLockFile {
   /** Lockfile format version, e.g. `5.4`, `'6.0'` or `'9.0'`. */
   lockfileVersion?: number | string;
+  /** Settings that pnpm used to write the lock file (lockfileVersion 6.0 and later) */
+  settings?: { excludeLinksFromLockfile?: boolean };
   /** Resolution metadata. In lockfileVersion 6.0 and earlier this also holds dependency edges. */
   packages?: { [name: string]: any };
   /** Dependency edges in lockfileVersion 9.0 and later. */
