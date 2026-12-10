@@ -62,6 +62,7 @@ export function getWorkspaceDependencies(
         workspaceRecords.push(getRecord("workspace", current));
         addDependencies(workspace);
       } else {
+        // Callers (such as lage's hasher) mark the result incomplete if this path is a workspace package
         dependencies.add(`link:${current}`);
       }
     }

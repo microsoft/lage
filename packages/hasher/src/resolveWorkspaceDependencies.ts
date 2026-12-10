@@ -58,6 +58,8 @@ export function resolveWorkspaceDependencies(params: {
  * Resolve the external dependencies installed by the repo root's package.json, if `lockInfo.dependencyGraph` is set.
  * Returns no dependencies if it isn't set, or in Rush repos (pnpm doesn't install the repo root there).
  * Otherwise pnpm always records the root, so the result is incomplete if the root isn't in the lock file.
+ * If the lock file is above the root (pnpm's `lockfile-dir`), the root is recorded by its path relative to the
+ * lock file's directory, and directories above the root aren't part of the workspace.
  */
 export function resolveRootDependencies(params: {
   root: string;
