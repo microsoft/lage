@@ -24,6 +24,13 @@ importers:
       a:
         specifier: '*'
         version: link:../a
+packages:
+  foo@1.0.0:
+    resolution: {integrity: sha512-foo}
+  bar@${barVersion}:
+    resolution: {integrity: sha512-bar}
+  tool@${toolVersion}:
+    resolution: {integrity: sha512-tool}
 snapshots:
   foo@1.0.0:
     dependencies:
@@ -105,6 +112,10 @@ importers:
   packages/b:
     dependencies:
       a: { specifier: '*', version: link:../a }
+packages:
+  foo@1.0.0: { resolution: { integrity: sha512-foo } }
+  bar@2.0.0: { resolution: { integrity: sha512-bar0 } }
+  bar@2.0.1: { resolution: { integrity: sha512-bar1 } }
 snapshots:
   foo@1.0.0:
     dependencies:
