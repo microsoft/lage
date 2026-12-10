@@ -105,7 +105,8 @@ function createRecordGetter(graph: LockDependencyGraph): (type: "workspace" | "p
       const node = getNode(type === "workspace" ? graph.workspaces : graph.packages, id)!;
       // JSON keeps records unambiguous, since keys and paths can contain any separator
       const fields = [type, id, getSortedEntries(node.dependencies), getSortedEntries(node.links)];
-      record = JSON.stringify(node.integrity ? [...fields, node.integrity] : fields);
+      const { tarball } = node;
+      record = JSON.stringify(tarball ? [...fields, tarball.url, tarball.integrity ?? null] : fields);
       cache.set(id, record);
     }
     return record;

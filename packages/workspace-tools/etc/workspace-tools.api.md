@@ -501,9 +501,12 @@ export type LockGraphDependencies = {
 // @public
 export interface LockGraphNode {
     dependencies: LockGraphDependencies;
-    integrity?: string;
     links: {
         [name: string]: string;
+    };
+    tarball?: {
+        url: string;
+        integrity?: string;
     };
 }
 

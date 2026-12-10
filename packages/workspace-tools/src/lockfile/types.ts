@@ -54,10 +54,10 @@ export interface LockGraphNode {
    */
   links: { [name: string]: string };
   /**
-   * Integrity of a package installed from a tarball other than the registry (such as `file:foo.tgz`).
-   * Replacing the tarball changes this, but not the package's key.
+   * Resolution of a package installed from a tarball other than the registry (such as `file:foo.tgz`).
+   * Changing the tarball's URL or contents changes this, but not always the package's key.
    */
-  integrity?: string;
+  tarball?: { url: string; integrity?: string };
 }
 
 /** pnpm `pnpm-lock.yaml` format */
