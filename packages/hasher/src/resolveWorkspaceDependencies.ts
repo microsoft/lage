@@ -56,8 +56,8 @@ export function resolveWorkspaceDependencies(params: {
 
 /**
  * Resolve the external dependencies installed by the repo root's package.json, if `lockInfo.dependencyGraph` is set.
- * Returns no dependencies if it isn't set, or if the root's dependencies weren't installed (it isn't a workspace
- * in the lock file, as in Rush repos).
+ * Returns no dependencies if it isn't set, or in Rush repos (pnpm doesn't install the repo root there).
+ * Otherwise pnpm always records the root, so the result is incomplete if the root isn't in the lock file.
  */
 export function resolveRootDependencies(params: {
   root: string;
@@ -65,11 +65,14 @@ export function resolveRootDependencies(params: {
   packageInfos: PackageInfos;
   lockInfo: ParsedLock;
 }): ResolvedDependencies {
+  if (!params.lockInfo.dependencyGraph) {
+    return { dependencies: [], fingerprint: [], complete: true };
+  }
   return (
-    (params.lockInfo.dependencyGraph && resolveFromGraph({ ...params, packageDir: params.root })) ?? {
+    resolveFromGraph({ ...params, packageDir: params.root }) ?? {
       dependencies: [],
       fingerprint: [],
-      complete: true,
+      complete: isRushLockFile(params.lockInfo),
     }
   );
 }
@@ -121,7 +124,11 @@ function getImportersDir(lockInfo: ParsedLock, root: string): string {
     return root;
   }
   const lockFileDir = path.dirname(lockInfo.lockFilePath);
-  return lockFileDir.endsWith(path.join("common", "config", "rush")) ? path.join(lockFileDir, "..", "..", "temp") : lockFileDir;
+  return isRushLockFile(lockInfo) ? path.join(lockFileDir, "..", "..", "temp") : lockFileDir;
+}
+
+function isRushLockFile(lockInfo: ParsedLock): boolean {
+  return !!lockInfo.lockFilePath && path.dirname(lockInfo.lockFilePath).endsWith(path.join("common", "config", "rush"));
 }
 
 /**

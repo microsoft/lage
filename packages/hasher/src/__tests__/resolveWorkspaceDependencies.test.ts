@@ -154,7 +154,6 @@ importers:
       lockInfo: createLock({ importerPath: "." }),
       expected: ["bar@2.0.0", "foo@1.0.0(react@18.0.0)"],
     },
-    { desc: "no dependencies if pnpm didn't install the root", lockInfo: createLock({ importerPath: "packages/a" }), expected: [] },
     {
       desc: "no dependencies if the parsed lock file has no dependency graph",
       lockInfo: { type: "success", object: {} } as ParsedLock,
@@ -162,5 +161,36 @@ importers:
     },
   ])("resolves root dependencies from $desc", ({ lockInfo, expected }) => {
     expect(resolveRootDependencies({ root, packageInfos, lockInfo })).toMatchObject({ dependencies: expected, complete: true });
+  });
+
+  it("is incomplete when the root isn't in the lock file, outside Rush", () => {
+    // pnpm always records the root, so the lock file is out of date
+    const lockInfo = createLock({ importerPath: "packages/a", lockFilePath: path.join(root, "pnpm-lock.yaml") });
+
+    expect(resolveRootDependencies({ root, packageInfos, lockInfo })).toEqual({ dependencies: [], fingerprint: [], complete: false });
+  });
+
+  it("is incomplete when the package links to a workspace package by absolute path that isn't in the lock file", () => {
+    const packageBDir = path.join(root, "packages/b");
+    const lockInfo = parsePnpmLockContent(`
+lockfileVersion: '9.0'
+importers:
+  packages/a:
+    dependencies:
+      b:
+        specifier: workspace:*
+        version: link:${packageBDir.replace(/\\/g, "/")}
+`);
+    const packageB = { name: "b", version: "1.0.0", packageJsonPath: path.join(packageBDir, "package.json") };
+
+    const resolved = resolveWorkspaceDependencies({
+      root,
+      packageDir: path.join(root, "packages/a"),
+      dependencies: {},
+      packageInfos: { b: packageB },
+      lockInfo,
+    });
+
+    expect(resolved.complete).toBe(false);
   });
 });
