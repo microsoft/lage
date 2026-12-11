@@ -305,11 +305,13 @@ describe("getWorkspaceDependencies", () => {
       { lockfileVersion: "9.0" as const, key: "foo@file:vendor/foo(1)", entry: "foo@file:vendor/foo(1)" },
     ])("in lockfileVersion $lockfileVersion, a tarball's resolution", ({ lockfileVersion, key, entry }) => {
       const registryKey = lockfileVersion === "6.0" ? "/bar@1.0.0" : "bar@1.0.0";
-      const createTarballGraph = (resolution: { tarball: string; integrity?: string }) => {
+      const createTarballGraph = (
+        resolution: { tarball: string; integrity?: string },
+        registryIntegrity = "sha512-bar"
+      ) => {
         const packages = {
           [entry]: { resolution },
-          // A registry package has no `tarball`, so its record doesn't include the resolution
-          [registryKey]: { resolution: { integrity: resolution.integrity ?? "sha512-registry" } },
+          [registryKey]: { resolution: { integrity: registryIntegrity } },
         };
         return parsePnpmLock({
           lockfileVersion,
@@ -328,10 +330,11 @@ describe("getWorkspaceDependencies", () => {
       };
       const getChangedRecords = (
         before: { tarball: string; integrity?: string },
-        after: { tarball: string; integrity?: string }
+        after: { tarball: string; integrity?: string },
+        registryIntegrity?: { before: string; after: string }
       ) => {
-        const original = getWorkspaceDependencies(createTarballGraph(before), ".")!;
-        const changed = getWorkspaceDependencies(createTarballGraph(after), ".")!;
+        const original = getWorkspaceDependencies(createTarballGraph(before, registryIntegrity?.before), ".")!;
+        const changed = getWorkspaceDependencies(createTarballGraph(after, registryIntegrity?.after), ".")!;
         expect(changed.dependencies).toEqual(original.dependencies);
         return changed.edges.filter((record) => !original.edges.includes(record));
       };
@@ -347,6 +350,13 @@ describe("getWorkspaceDependencies", () => {
         expect(
           getChangedRecords({ tarball: "https://example.com/foo-1.tgz" }, { tarball: "https://example.com/foo-2.tgz" })
         ).toEqual([JSON.stringify(["package", key, [], [], "https://example.com/foo-2.tgz", null])]);
+      });
+
+      it("changes a registry package's edges when only its integrity changes", () => {
+        const tarball = { tarball: "file:vendor/foo(beta).tgz" };
+        expect(getChangedRecords(tarball, tarball, { before: "sha512-old", after: "sha512-new" })).toEqual([
+          JSON.stringify(["package", registryKey, [], [], null, "sha512-new"]),
+        ]);
       });
     });
 

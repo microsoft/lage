@@ -52,8 +52,8 @@ ${params.omitBar ? "" : "  bar@2.0.0: {}"}
       // One hash of the graph's records for everything the package reaches
       fingerprint: [
         hashRecords([
-          JSON.stringify(["package", "bar@2.0.0", [], []]),
-          JSON.stringify(["package", "foo@1.0.0(react@18.0.0)", [["bar", "bar@2.0.0"]], []]),
+          JSON.stringify(["package", "bar@2.0.0", [], [], null, "sha512-bar"]),
+          JSON.stringify(["package", "foo@1.0.0(react@18.0.0)", [["bar", "bar@2.0.0"]], [], null, "sha512-foo"]),
           JSON.stringify(["workspace", "packages/a", [["foo", "foo@1.0.0(react@18.0.0)"]], []]),
         ]),
       ],
