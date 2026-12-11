@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import createLogger, { LogLevel, type LogEntry, type LogStructuredData } from "@lage-run/logger";
 import { Monorepo } from "@lage-run/test-utilities";
+import path from "path";
 import { addGitObserver, getPackageInfos, type GitObserver } from "workspace-tools";
 import { getLockfileChangedPackages } from "../filter/getLockfileChangedPackages.js";
 
@@ -44,38 +45,43 @@ describe("getLockfileChangedPackages", () => {
   let monorepo: Monorepo | undefined;
   let stopObserving: (() => void) | undefined;
 
-  /** Pass `null` for no committed lock file */
-  async function initMonorepo(name: string, lockFile: string | null = createPnpmLock()) {
+  /**
+   * Pass `null` for no committed lock file.
+   * Pass `dir` (such as `"nested/"`) to put the monorepo in a directory below the git repo root.
+   */
+  async function initMonorepo(name: string, lockFile: string | null = createPnpmLock(), dir = "") {
     monorepo = new Monorepo(name);
+    const files: Record<string, string> = {
+      "package.json": JSON.stringify({
+        name,
+        version: "0.1.0",
+        private: true,
+        workspaces: ["packages/*"],
+        devDependencies: { tool: "^1.0.0" },
+      }),
+      "pnpm-workspace.yaml": "packages:\n  - packages/*\n",
+      "packages/a/package.json": JSON.stringify({ name: "a", version: "0.1.0", dependencies: { foo: "^1.0.0" } }),
+      "packages/b/package.json": JSON.stringify({ name: "b", version: "0.1.0", dependencies: { a: "*" } }),
+      ...(lockFile && { "pnpm-lock.yaml": lockFile }),
+    };
     await monorepo.init({
-      packages: { a: {}, b: { internalDeps: ["a"] } },
       skipLink: true,
-      extraFiles: {
-        "package.json": JSON.stringify({
-          name,
-          version: "0.1.0",
-          private: true,
-          workspaces: ["packages/*"],
-          devDependencies: { tool: "^1.0.0" },
-        }),
-        "pnpm-workspace.yaml": "packages:\n  - packages/*\n",
-        "packages/a/package.json": JSON.stringify({ name: "a", version: "0.1.0", dependencies: { foo: "^1.0.0" } }),
-        ...(lockFile && { "pnpm-lock.yaml": lockFile }),
-      },
+      extraFiles: Object.fromEntries(Object.entries(files).map(([file, content]) => [dir + file, content])),
     });
   }
 
-  function getLockfileChangedPackagesWrapper(params: { since: string; expectGitCalls?: number }) {
+  function getLockfileChangedPackagesWrapper(params: { since: string; dir?: string; expectGitCalls?: number }) {
     const logger = createLogger();
     const log = jest.fn<(entry: LogEntry<LogStructuredData>) => void>();
     logger.addReporter({ log, summarize: jest.fn() });
     const gitObserver = jest.fn<GitObserver>();
     stopObserving = addGitObserver(gitObserver);
 
+    const root = path.join(monorepo!.root, params.dir ?? "");
     const packages = getLockfileChangedPackages({
-      root: monorepo!.root,
-      since: params.since,
-      packageInfos: getPackageInfos(monorepo!.root),
+      root,
+      fromRef: params.since,
+      packageInfos: getPackageInfos(root),
       logger,
     });
 
@@ -153,6 +159,39 @@ snapshots:
 
     const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD" });
     expect(packages).toEqual([]);
+  });
+
+  it("reads the base lock file relative to the root when the root is below the git repo root", async () => {
+    await initMonorepo("lockfileChanges-nested", createPnpmLock(), "nested/");
+    monorepo!.writeFiles({ "nested/pnpm-lock.yaml": createPnpmLock({ barVersion: "2.0.1" }) });
+
+    const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD", dir: "nested" });
+    expect(packages).toEqual(["a", "b"]);
+  });
+
+  describe("with a pnpm 11 env document before the main document", () => {
+    const createEnvLock = (params: { configVersion?: string; barVersion?: string } = {}) =>
+      `---\nlockfileVersion: env-1.0\nconfigDependencies:\n  plugin:\n    version: ${params.configVersion ?? "1.0.0"}\n---\n` +
+      createPnpmLock({ barVersion: params.barVersion });
+
+    it("returns only packages whose resolved dependencies changed when the env document is the same", async () => {
+      await initMonorepo("lockfileChanges-envSame", createEnvLock());
+      monorepo!.writeFiles({ "pnpm-lock.yaml": createEnvLock({ barVersion: "2.0.1" }) });
+
+      const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD" });
+      expect(packages).toEqual(["a", "b"]);
+    });
+
+    it.each([
+      { desc: "changed", baseLockFile: createEnvLock(), currentLockFile: createEnvLock({ configVersion: "2.0.0" }) },
+      { desc: "added", baseLockFile: createPnpmLock(), currentLockFile: createEnvLock() },
+    ])("considers all packages changed when the env document $desc", async ({ baseLockFile, currentLockFile }) => {
+      await initMonorepo("lockfileChanges-envChanged", baseLockFile);
+      monorepo!.writeFiles({ "pnpm-lock.yaml": currentLockFile });
+
+      const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD" });
+      expect(packages).toBeUndefined();
+    });
   });
 
   it("considers all packages changed when the repo root's resolved dependencies changed", async () => {

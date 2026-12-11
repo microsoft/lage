@@ -2,10 +2,19 @@ import { resolveRootDependencies, resolveWorkspaceDependencies, type ResolvedDep
 import type { TargetLogger } from "@lage-run/reporters";
 import fs from "fs";
 import path from "path";
-import { getDefaultRemoteBranch, getFileFromRef, git, type PackageInfos, type ParsedLock, parsePnpmLockContent } from "workspace-tools";
+import { getFileFromRef, git, type PackageInfos, type ParsedLock, parsePnpmLockContent } from "workspace-tools";
 
 /** Lock file handled by {@link getLockfileChangedPackages}, relative to the repo root */
 export const pnpmLockfile = "pnpm-lock.yaml";
+
+/** Matches a YAML document separator line. pnpm 11+ can write an "env" document before the main lock file document. */
+const yamlDocumentSeparator = /^---[ \t]*\r?$/gm;
+
+/** Get the text of every YAML document before the last one, which is the only one parsed for the dependency graph */
+function getLeadingDocuments(content: string): string {
+  const separators = [...content.matchAll(yamlDocumentSeparator)];
+  return separators.length ? content.slice(0, separators[separators.length - 1].index) : "";
+}
 
 /**
  * Compare each workspace package's resolved external dependencies (including transitive ones and those of linked
@@ -16,32 +25,41 @@ export const pnpmLockfile = "pnpm-lock.yaml";
  * @returns Names of packages whose resolved dependencies changed, or `undefined` if all packages should be
  * considered changed: the repo root's dependencies changed (they're available to every package), or the lock
  * file couldn't be compared (added, deleted, unreadable, unparseable, older than lockfileVersion 6.0, or written
- * with pnpm's `excludeLinksFromLockfile` setting, which leaves out some dependencies).
+ * with pnpm's `excludeLinksFromLockfile` setting, which leaves out some dependencies), or a document before
+ * the main lock file document (such as pnpm 11's env document) changed.
  */
 export function getLockfileChangedPackages(params: {
   root: string;
-  since: string;
+  /** Ref that the changed files were compared with (see `ChangedFiles`) */
+  fromRef: string;
   packageInfos: PackageInfos;
   logger: TargetLogger;
 }): string[] | undefined {
-  const { root, since, packageInfos, logger } = params;
+  const { root, fromRef, packageInfos, logger } = params;
 
   try {
-    const fromRef = since || getDefaultRemoteBranch({ cwd: root });
     const mergeBase = git(["merge-base", fromRef, "HEAD"], {
       description: `Getting merge base of ${fromRef} and HEAD`,
       throwOnError: true,
       cwd: root,
     }).stdout.trim();
-    const baseContent = getFileFromRef({ filePath: pnpmLockfile, ref: mergeBase, cwd: root });
+    // "./" makes git resolve the path from `root` instead of the git repo root (which can be a parent of `root`)
+    const baseContent = getFileFromRef({ filePath: `./${pnpmLockfile}`, ref: mergeBase, cwd: root });
     const lockfilePath = path.join(root, pnpmLockfile);
     if (baseContent === undefined || !fs.existsSync(lockfilePath)) {
       logger.verbose(`${pnpmLockfile} was added or deleted since ${fromRef}, so all packages are considered changed`);
       return undefined;
     }
 
+    const currentContent = fs.readFileSync(lockfilePath, "utf8");
+    // Only the last document is parsed, so a change in an earlier one can't be attributed to packages
+    if (getLeadingDocuments(baseContent) !== getLeadingDocuments(currentContent)) {
+      logger.verbose(`A document before the main document of ${pnpmLockfile} changed, so all packages are considered changed`);
+      return undefined;
+    }
+
     const baseLock = parsePnpmLockContent(baseContent, lockfilePath);
-    const currentLock = parsePnpmLockContent(fs.readFileSync(lockfilePath, "utf8"), lockfilePath);
+    const currentLock = parsePnpmLockContent(currentContent, lockfilePath);
     if (!baseLock.dependencyGraph || !currentLock.dependencyGraph) {
       logger.verbose(`${pnpmLockfile} has no dependency graph (lockfileVersion 5.x or earlier), so all packages are considered changed`);
       return undefined;

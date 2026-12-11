@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import createLogger, { LogLevel, type LogEntry, type LogStructuredData } from "@lage-run/logger";
 import { Monorepo } from "@lage-run/test-utilities";
+import path from "path";
 import { addGitObserver, getPackageInfos, type GitObserver } from "workspace-tools";
 import type * as FilteredPackagesModule from "../filter/getFilteredPackages.js";
 import type { GetFilteredPackagesParams } from "../filter/getFilteredPackages.js";
@@ -21,6 +22,7 @@ describe("getFilteredPackages", () => {
 
   function getFilteredPackagesWrapper(
     params: Pick<GetFilteredPackagesParams, "changes"> & {
+      packageInfos?: GetFilteredPackagesParams["packageInfos"];
       options?: Partial<GetFilteredPackagesParams["options"]>;
       config?: Partial<GetFilteredPackagesParams["config"]>;
       expectGitCalls?: number;
@@ -34,7 +36,7 @@ describe("getFilteredPackages", () => {
 
     const packages = getFilteredPackages({
       root: monorepo!.root,
-      packageInfos: getPackageInfos(monorepo!.root),
+      packageInfos: params.packageInfos ?? getPackageInfos(monorepo!.root),
       logger,
       options: { dependencies: false, dependents: false, ignore: [], ...params.options },
       config: { ignore: [], repoWideChanges: [], ...params.config },
@@ -259,6 +261,7 @@ describe("getFilteredPackages", () => {
         config: { ignore: ["yarn.lock"], repoWideChanges: testCase.repoWideChanges ? ["yarn.lock"] : [] },
         changes: {
           status: "success",
+          fromRef: "main",
           changedFiles: ["packages/b/changed.ts", "yarn.lock"],
           repoWideChangedFiles: testCase.repoWideChanges ? ["yarn.lock"] : [],
         },
@@ -284,7 +287,7 @@ describe("getFilteredPackages", () => {
       const { packages } = getFilteredPackagesWrapper({
         options: { since: "would-fail", ignore: ["repo-wide.json"] },
         // this is used instead of the nonexistent git ref
-        changes: { status: "success", changedFiles: ["packages/a/changed.ts", "repo-wide.json"], repoWideChangedFiles },
+        changes: { status: "success", fromRef: "main", changedFiles: ["packages/a/changed.ts", "repo-wide.json"], repoWideChangedFiles },
         expectGitCalls: 0,
       });
       expect(packages).toEqual(expected);
@@ -323,6 +326,7 @@ describe("getFilteredPackages", () => {
     const allPackages = ["a", "b", "c", "d"];
     const lockfileChanges = (repoWideChangedFiles: string[] = []): NonNullable<GetFilteredPackagesParams["changes"]> => ({
       status: "success",
+      fromRef: "origin/main",
       changedFiles: ["packages/c/changed.ts", "pnpm-lock.yaml"],
       repoWideChangedFiles,
     });
@@ -336,14 +340,44 @@ describe("getFilteredPackages", () => {
       await initMonorepo();
       jest.mocked(getLockfileChangedPackages).mockReturnValueOnce(["a"]);
 
+      // An empty `since` uses the default remote branch, which the changes already resolved
       const { packages } = getFilteredPackagesWrapper({
-        options: { since: "main", dependents: true },
+        options: { since: "", dependents: true },
         changes: lockfileChanges(),
         expectGitCalls: 0,
       });
 
       expect(packages).toEqual(["a", "b", "c"]);
-      expect(getLockfileChangedPackages).toHaveBeenCalledWith(expect.objectContaining({ since: "main" }));
+      expect(getLockfileChangedPackages).toHaveBeenCalledWith(expect.objectContaining({ fromRef: "origin/main" }));
+    });
+
+    it("selects all packages when lock file changes can't be compared and the repo root is a package", async () => {
+      await initMonorepo();
+      jest.mocked(getLockfileChangedPackages).mockReturnValueOnce(undefined);
+      const packageInfos = getPackageInfos(monorepo!.root);
+      packageInfos.root = { name: "root", version: "0.1.0", packageJsonPath: path.join(monorepo!.root, "package.json") };
+
+      const { packages } = getFilteredPackagesWrapper({
+        packageInfos,
+        options: { since: "main" },
+        changes: lockfileChanges(),
+        expectGitCalls: 0,
+      });
+
+      expect(packages).toEqual([...allPackages, "root"]);
+    });
+
+    it("compares a lock file that a negated ignore pattern excludes from the ignores", async () => {
+      await initMonorepo();
+      jest.mocked(getLockfileChangedPackages).mockReturnValueOnce(["a"]);
+
+      const { packages } = getFilteredPackagesWrapper({
+        options: { since: "main", ignore: ["**/*", "!pnpm-lock.yaml"] },
+        changes: lockfileChanges(),
+        expectGitCalls: 0,
+      });
+
+      expect(packages).toEqual(["a"]);
     });
 
     it("selects all packages when lock file changes can't be compared", async () => {

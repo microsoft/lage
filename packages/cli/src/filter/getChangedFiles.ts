@@ -19,6 +19,8 @@ export type ChangedFiles =
     }
   | {
       status: "success";
+      /** Ref that changes were compared with: `since`, or the default remote branch if `since` is empty */
+      fromRef: string;
       /** All changed files in the repo (committed or not), relative to the root with forward slashes. */
       changedFiles: string[];
       /**
@@ -47,14 +49,12 @@ export function getChangedFiles(
   }
 
   try {
-    const sinceChanges = getChangesBetweenRefs({
-      fromRef: since || getDefaultRemoteBranch({ cwd: root }),
-      cwd: root,
-    });
+    const fromRef = since || getDefaultRemoteBranch({ cwd: root });
+    const sinceChanges = getChangesBetweenRefs({ fromRef, cwd: root });
     const changedFiles = [...new Set([...getWorkingTreeChanges({ cwd: root }), ...sinceChanges])];
     const repoWideChangedFiles = repoWideChanges.length ? micromatch(changedFiles, repoWideChanges) : [];
 
-    return { status: "success", changedFiles, repoWideChangedFiles };
+    return { status: "success", fromRef, changedFiles, repoWideChangedFiles };
   } catch (e) {
     logger.warn(`An error occurred reading changes from git, so lage will assume all packages have changed. Original error:\n${e}`);
     return { status: "failed" };

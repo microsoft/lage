@@ -57,17 +57,18 @@ export function getFilteredPackages(params: GetFilteredPackagesParams): string[]
       let files = changes.changedFiles;
       let lockfileChangedPackages: string[] = [];
       // A pnpm lock file change that isn't configured as repo-wide (or ignored) only affects the packages
-      // whose resolved dependencies changed. Otherwise it falls through to the "file outside any package" case.
+      // whose resolved dependencies changed. Ignores use the same list semantics (including negation) as
+      // getPackagesByFiles.
       if (
         files.includes(pnpmLockfile) &&
         !changes.repoWideChangedFiles.includes(pnpmLockfile) &&
-        !micromatch.isMatch(pnpmLockfile, ignoreGlobs)
+        !micromatch([pnpmLockfile], ignoreGlobs).length
       ) {
-        const lockfileResult = getLockfileChangedPackages({ root, since, packageInfos, logger });
-        if (lockfileResult) {
-          files = files.filter((file) => file !== pnpmLockfile);
-          lockfileChangedPackages = lockfileResult;
-        }
+        files = files.filter((file) => file !== pnpmLockfile);
+        // If the changes can't be compared, select every package explicitly. Leaving the lock file in `files`
+        // would select only the repo root's package when the root is a workspace package.
+        lockfileChangedPackages =
+          getLockfileChangedPackages({ root, fromRef: changes.fromRef, packageInfos, logger }) ?? Object.keys(packageInfos);
       }
 
       changedPackages = [
