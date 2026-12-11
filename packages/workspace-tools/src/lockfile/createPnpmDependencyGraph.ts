@@ -34,12 +34,12 @@ export function createPnpmDependencyGraph(lockFile: PnpmLockFile, lockfileVersio
       // 9.0 stores resolutions in `packages`, keyed without the peer dependency and patch suffix. The exact key
       // is tried first, since a tarball path can end in parentheses that aren't a suffix.
       packageEntry = lockFile.packages?.[stripPeerAndPatchSuffix(key)];
-      // Every 9.0 snapshot has a resolution. If it can't be found, a tarball change could be missed.
+      // Every 9.0 snapshot has a resolution. If it can't be found, a contents change could be missed.
       missingReference = missingReference || !packageEntry;
     }
-    const tarball = getTarball(packageEntry);
-    if (tarball) {
-      node.tarball = tarball;
+    const resolution = getResolution(packageEntry);
+    if (resolution) {
+      node.resolution = resolution;
     }
     graph.packages[key] = node;
   }
@@ -79,19 +79,18 @@ function joinLinks(baseDir: string, links: { [name: string]: string }): { [name:
 }
 
 /**
- * Get the resolution of a package installed from a tarball other than the registry (such as `file:foo.tgz`).
- * The tarball's URL or contents can change without changing the package's key. The integrity is optional.
+ * Get the tarball URL and integrity checksum of an installed package, if the lock file has them.
+ * Both can change without changing the package's key: a tarball URL or file can be replaced, and a registry
+ * package's contents can differ between registries.
  */
-function getTarball(
+function getResolution(
   packageEntry: { resolution?: { tarball?: string; integrity?: string } } | undefined
-): LockGraphNode["tarball"] {
-  const resolution = packageEntry?.resolution;
-  if (!resolution?.tarball) {
+): LockGraphNode["resolution"] {
+  const { tarball, integrity } = packageEntry?.resolution ?? {};
+  if (!tarball && !integrity) {
     return undefined;
   }
-  return resolution.integrity
-    ? { url: resolution.tarball, integrity: resolution.integrity }
-    : { url: resolution.tarball };
+  return { ...(tarball && { tarball }), ...(integrity && { integrity }) };
 }
 
 /**

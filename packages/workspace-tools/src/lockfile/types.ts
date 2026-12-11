@@ -54,10 +54,10 @@ export interface LockGraphNode {
    */
   links: { [name: string]: string };
   /**
-   * Resolution of a package installed from a tarball other than the registry (such as `file:foo.tgz`).
-   * Changing the tarball's URL or contents changes this, but not always the package's key.
+   * Where an installed package's contents come from: its tarball URL (for a tarball other than the registry, such
+   * as `file:foo.tgz`) and its integrity checksum. These can change without changing the package's key.
    */
-  tarball?: { url: string; integrity?: string };
+  resolution?: { tarball?: string; integrity?: string };
 }
 
 /** pnpm `pnpm-lock.yaml` format */
