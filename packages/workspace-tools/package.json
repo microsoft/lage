@@ -24,7 +24,7 @@
   "dependencies": {
     "@yarnpkg/lockfile": "1.1.0",
     "fast-glob": "3.3.3",
-    "git-url-parse": "16.1.0",
+    "git-url-parse": "16.1.1",
     "jju": "1.4.0",
     "js-yaml": "4.3.2",
     "micromatch": "4.0.8"
