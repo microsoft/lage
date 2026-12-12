@@ -98,6 +98,7 @@ describe("createTargetGraph", () => {
         packages,
         changes: {
           status: "success",
+          fromRef: "main",
           changedFiles: ["packages/foo1/test.txt", "tsconfig.json"],
           repoWideChangedFiles,
         },
@@ -130,10 +131,13 @@ describe("createTargetGraph", () => {
   );
 
   it.each<{ changes: Extract<ChangedFiles, { status: "success" }>; expectedStaged: boolean }>([
-    { changes: { status: "success", changedFiles: [], repoWideChangedFiles: [] }, expectedStaged: false },
-    { changes: { status: "success", changedFiles: ["packages/foo1/file.ts"], repoWideChangedFiles: [] }, expectedStaged: true },
+    { changes: { status: "success", fromRef: "main", changedFiles: [], repoWideChangedFiles: [] }, expectedStaged: false },
     {
-      changes: { status: "success", changedFiles: ["lage.config.js"], repoWideChangedFiles: ["lage.config.js"] },
+      changes: { status: "success", fromRef: "main", changedFiles: ["packages/foo1/file.ts"], repoWideChangedFiles: [] },
+      expectedStaged: true,
+    },
+    {
+      changes: { status: "success", fromRef: "main", changedFiles: ["lage.config.js"], repoWideChangedFiles: ["lage.config.js"] },
       expectedStaged: false,
     },
   ])("only creates staged targets for successful non-repo-wide changes: $changes", async ({ changes, expectedStaged }) => {

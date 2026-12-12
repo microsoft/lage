@@ -57,7 +57,7 @@ describe("getChangedFiles", () => {
     await monorepo.init({ packages: { a: {} } });
 
     const changes = getChangedFilesWrapper({ since: "HEAD", expectGitCalls: 2 });
-    expect(changes).toEqual({ status: "success", changedFiles: [], repoWideChangedFiles: [] });
+    expect(changes).toEqual({ status: "success", fromRef: "HEAD", changedFiles: [], repoWideChangedFiles: [] });
   });
 
   it("reports failed detection without retrying git", async () => {
@@ -88,13 +88,11 @@ describe("getChangedFiles", () => {
       { stage: changeType === "staged", commit: changeType === "committed" }
     );
 
-    const changes = getChangedFilesWrapper({
-      since: changeType === "committed" ? "HEAD~1" : "HEAD",
-      expectGitCalls: 2,
-      repoWideChanges: ["config/*.json"],
-    });
+    const since = changeType === "committed" ? "HEAD~1" : "HEAD";
+    const changes = getChangedFilesWrapper({ since, expectGitCalls: 2, repoWideChanges: ["config/*.json"] });
     expect(changes).toEqual({
       status: "success",
+      fromRef: since,
       changedFiles: [extraFilePath, filePath],
       repoWideChangedFiles: [extraFilePath],
     });
@@ -120,12 +118,14 @@ describe("getChangedFiles", () => {
       }
     }
 
-    const changes = getChangedFilesWrapper({
-      since: changeType === "committed" ? "HEAD~1" : "HEAD",
-      expectGitCalls: 2,
-      repoWideChanges: ["config/*.json"],
+    const since = changeType === "committed" ? "HEAD~1" : "HEAD";
+    const changes = getChangedFilesWrapper({ since, expectGitCalls: 2, repoWideChanges: ["config/*.json"] });
+    expect(changes).toEqual({
+      status: "success",
+      fromRef: since,
+      changedFiles: [configPath, filePath],
+      repoWideChangedFiles: [configPath],
     });
-    expect(changes).toEqual({ status: "success", changedFiles: [configPath, filePath], repoWideChangedFiles: [configPath] });
   });
 
   it("excludes files matched by negated repoWideChanges", async () => {
@@ -142,6 +142,7 @@ describe("getChangedFiles", () => {
     });
     expect(changes).toEqual({
       status: "success",
+      fromRef: "HEAD~1",
       changedFiles: ["config/excluded.json", "config/included.json"],
       repoWideChangedFiles: ["config/included.json"],
     });
@@ -162,6 +163,7 @@ describe("getChangedFiles", () => {
     const changes = getChangedFilesWrapper({ since: "HEAD~1", expectGitCalls: 2 });
     expect(changes).toEqual({
       status: "success",
+      fromRef: "HEAD~1",
       changedFiles: ["packages/a/file.txt"],
       repoWideChangedFiles: [],
     });

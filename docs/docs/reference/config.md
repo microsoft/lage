@@ -112,7 +112,11 @@ const config = {
 
   /**
    * affects the --since flag: any changes in these paths mean that --since
-   * flag is disabled; caching is not affected by this flag
+   * flag is disabled; caching is not affected by this flag.
+   *
+   * If pnpm-lock.yaml (lockfileVersion 6.0 or 9.0) changes but isn't listed
+   * here, only packages whose resolved dependencies changed (and their
+   * dependents) are selected.
    */
   repoWideChanges: ["yarn.lock"]
 };
