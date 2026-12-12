@@ -7,8 +7,11 @@ import { getFileFromRef, git, type PackageInfos, type ParsedLock, parsePnpmLockC
 /** Lock file handled by {@link getLockfileChangedPackages}, relative to the repo root */
 export const pnpmLockfile = "pnpm-lock.yaml";
 
-/** Matches a YAML document separator line. pnpm 11+ can write an "env" document before the main lock file document. */
-const yamlDocumentSeparator = /^---[ \t]*\r?$/gm;
+/**
+ * Matches a YAML document start marker line: `---` alone or followed by whitespace and more content (such as a
+ * comment). pnpm 11+ can write an "env" document before the main lock file document.
+ */
+const yamlDocumentSeparator = /^---(?:[ \t].*)?$/gm;
 
 /** Get the text of every YAML document before the last one, which is the only one parsed for the dependency graph */
 function getLeadingDocuments(content: string): string {
@@ -71,7 +74,9 @@ export function getLockfileChangedPackages(params: {
       return undefined;
     }
 
-    // Packages whose dependencies the lock file doesn't fully describe are considered changed (as in the cache hasher)
+    // Packages whose dependencies the lock file doesn't fully describe are considered changed (as in the cache hasher).
+    // The fingerprint doesn't need package metadata such as `os`, `cpu`, `libc`, or `engines`: pnpm copies it from the
+    // package's own package.json, so it can only change along with the version, tarball, or integrity.
     const hasChanged = (resolve: (lockInfo: ParsedLock) => ResolvedDependencies): boolean => {
       const [base, current] = [resolve(baseLock), resolve(currentLock)];
       return !base.complete || !current.complete || base.fingerprint.join("\n") !== current.fingerprint.join("\n");

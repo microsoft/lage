@@ -170,9 +170,9 @@ snapshots:
   });
 
   describe("with a pnpm 11 env document before the main document", () => {
-    const createEnvLock = (params: { configVersion?: string; barVersion?: string } = {}) =>
-      `---\nlockfileVersion: env-1.0\nconfigDependencies:\n  plugin:\n    version: ${params.configVersion ?? "1.0.0"}\n---\n` +
-      createPnpmLock({ barVersion: params.barVersion });
+    const createEnvLock = (params: { configVersion?: string; barVersion?: string; mainSeparator?: string } = {}) =>
+      `---\nlockfileVersion: env-1.0\nconfigDependencies:\n  plugin:\n    version: ${params.configVersion ?? "1.0.0"}\n` +
+      `${params.mainSeparator ?? "---"}\n${createPnpmLock({ barVersion: params.barVersion })}`;
 
     it("returns only packages whose resolved dependencies changed when the env document is the same", async () => {
       await initMonorepo("lockfileChanges-envSame", createEnvLock());
@@ -185,6 +185,11 @@ snapshots:
     it.each([
       { desc: "changed", baseLockFile: createEnvLock(), currentLockFile: createEnvLock({ configVersion: "2.0.0" }) },
       { desc: "added", baseLockFile: createPnpmLock(), currentLockFile: createEnvLock() },
+      {
+        desc: "changed before a separator with a comment",
+        baseLockFile: createEnvLock({ mainSeparator: "--- # main" }),
+        currentLockFile: createEnvLock({ configVersion: "2.0.0", mainSeparator: "--- # main" }),
+      },
     ])("considers all packages changed when the env document $desc", async ({ baseLockFile, currentLockFile }) => {
       await initMonorepo("lockfileChanges-envChanged", baseLockFile);
       monorepo!.writeFiles({ "pnpm-lock.yaml": currentLockFile });
