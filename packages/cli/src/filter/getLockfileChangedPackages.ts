@@ -13,10 +13,14 @@ export const pnpmLockfile = "pnpm-lock.yaml";
  */
 const yamlDocumentSeparator = /^---(?:[ \t].*)?$/gm;
 
-/** Get the text of every YAML document before the last one, which is the only one parsed for the dependency graph */
+/**
+ * Get the text of every YAML document before the last one, which is the only one parsed for the dependency graph.
+ * Line endings are normalized, because the working tree copy can have CRLF line endings (git's `core.autocrlf`).
+ */
 function getLeadingDocuments(content: string): string {
-  const separators = [...content.matchAll(yamlDocumentSeparator)];
-  return separators.length ? content.slice(0, separators[separators.length - 1].index) : "";
+  const normalized = content.replace(/\r\n/g, "\n");
+  const separators = [...normalized.matchAll(yamlDocumentSeparator)];
+  return separators.length ? normalized.slice(0, separators[separators.length - 1].index) : "";
 }
 
 /**

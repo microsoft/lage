@@ -182,6 +182,14 @@ snapshots:
       expect(packages).toEqual(["a", "b"]);
     });
 
+    it("ignores line ending differences between the base and working tree lock files", async () => {
+      await initMonorepo("lockfileChanges-envCrlf", createEnvLock());
+      monorepo!.writeFiles({ "pnpm-lock.yaml": createEnvLock({ barVersion: "2.0.1" }).replace(/\n/g, "\r\n") });
+
+      const { packages } = getLockfileChangedPackagesWrapper({ since: "HEAD" });
+      expect(packages).toEqual(["a", "b"]);
+    });
+
     it.each([
       { desc: "changed", baseLockFile: createEnvLock(), currentLockFile: createEnvLock({ configVersion: "2.0.0" }) },
       { desc: "added", baseLockFile: createPnpmLock(), currentLockFile: createEnvLock() },
