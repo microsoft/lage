@@ -504,8 +504,8 @@ export interface LockGraphNode {
     links: {
         [name: string]: string;
     };
-    tarball?: {
-        url: string;
+    resolution?: {
+        tarball?: string;
         integrity?: string;
     };
 }
