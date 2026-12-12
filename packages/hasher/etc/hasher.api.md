@@ -7,6 +7,7 @@
 import { DependencyMap } from 'workspace-tools';
 import type { Logger } from '@lage-run/logger';
 import { PackageInfos } from 'workspace-tools';
+import { ParsedLock } from 'workspace-tools';
 import { Target } from '@lage-run/target-graph';
 
 // @public (undocumented)
@@ -52,6 +53,29 @@ interface PackageTreeOptions {
     // (undocumented)
     root: string;
 }
+
+// @public (undocumented)
+export interface ResolvedDependencies {
+    complete: boolean;
+    dependencies: string[];
+    fingerprint: string[];
+}
+
+// @public
+export function resolveRootDependencies(params: {
+    root: string;
+    packageInfos: PackageInfos;
+    lockInfo: ParsedLock;
+}): ResolvedDependencies;
+
+// @public
+export function resolveWorkspaceDependencies(params: {
+    root: string;
+    packageDir: string;
+    dependencies: Record<string, string>;
+    packageInfos: PackageInfos;
+    lockInfo: ParsedLock;
+}): ResolvedDependencies;
 
 // @public
 export class TargetHasher {
