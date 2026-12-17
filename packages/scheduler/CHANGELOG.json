@@ -2,6 +2,61 @@
   "name": "@lage-run/scheduler",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "1.6.17",
+      "tag": "@lage-run/scheduler_v1.6.17",
+      "comments": {
+        "patch": [
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/scheduler",
+            "commit": "56309d24a2a7b2a1960af0adfca5e59b35c9d2c5",
+            "comment": "Fail targets instead of hanging when cache hashing fails."
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/cache to v1.6.10"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/config to v0.9.19"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/hasher to v1.11.1"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/reporters to v1.10.0"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/runners to v1.4.17"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/target-graph to v0.15.14"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/worker-threads-pool to v0.10.5"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/scheduler-types to v0.4.15"
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 06 Nov 2026 19:13:27 GMT",
       "version": "1.6.16",
       "tag": "@lage-run/scheduler_v1.6.16",

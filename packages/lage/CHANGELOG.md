@@ -1,8 +1,39 @@
 # Change Log - lage
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 2.17.2
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Minor changes
+
+- `@lage-run/reporters`
+  - Merge `@ms-cloudpack/task-reporter` into this package and make `ProgressReporter.cleanup()` synchronous. (elcraig@microsoft.com)
+
+### Patches
+
+- `backfill-cache`
+  - Create each destination folder once when restoring a local cache hit, instead of once per file. (djmaks@microsoft.com)
+  - Update dependency tar-fs to v2.1.6
+- `lage`
+  - Update bundled dependencies (elcraig@microsoft.com)
+- `workspace-tools`
+  - Update dependency js-yaml to v4.3.3
+  - Update dependency git-url-parse to v16.1.1
+- `backfill-hasher`
+  - Traverse the external dependency queue with a cursor instead of repeatedly removing its first entry. (djmaks@microsoft.com)
+- `@lage-run/hasher`
+  - Avoid redundant file hashing and stat work, invalidate stale entries, and report native hashing failures explicitly. (djmaks@microsoft.com)
+  - Reduce per-file filesystem checks when enumerating Git-tracked inputs while preserving deleted-file, sparse-checkout, and symlink handling. (djmaks@microsoft.com)
+  - Update dependency graceful-fs to v4.2.12
+  - Reuse resolved package dependencies across targets within each hasher instance. (djmaks@microsoft.com)
+- `@lage-run/scheduler`
+  - Fail targets instead of hanging when cache hashing fails. (djmaks@microsoft.com)
+- `@lage-run/worker-threads-pool`
+  - Bind ThreadWorker's abort listener so aborting a running task no longer throws a private-field TypeError. (djmaks@microsoft.com)
 
 ## 2.17.1
 

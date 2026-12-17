@@ -2,6 +2,54 @@
   "name": "@lage-run/hasher",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "1.11.1",
+      "tag": "@lage-run/hasher_v1.11.1",
+      "comments": {
+        "patch": [
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/hasher",
+            "commit": "56309d24a2a7b2a1960af0adfca5e59b35c9d2c5",
+            "comment": "Avoid redundant file hashing and stat work, invalidate stale entries, and report native hashing failures explicitly."
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/hasher",
+            "commit": "92815a9fe5f24ecf52f5d13e073708cbdaf8c487",
+            "comment": "Reduce per-file filesystem checks when enumerating Git-tracked inputs while preserving deleted-file, sparse-checkout, and symlink handling."
+          },
+          {
+            "author": "email not defined",
+            "package": "@lage-run/hasher",
+            "commit": "7ae0efac86b2a3b41d6b5273702524acb268e0eb",
+            "comment": "Update dependency graceful-fs to v4.2.12"
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/hasher",
+            "commit": "ae9d2d3a9b7f1ba7969f2e00c15a59c57f6590db",
+            "comment": "Reuse resolved package dependencies across targets within each hasher instance."
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/hasher",
+            "comment": "Bump @lage-run/target-graph to v0.15.14"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/hasher",
+            "comment": "Bump backfill-hasher to v6.7.16"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/hasher",
+            "comment": "Bump workspace-tools to v0.42.4"
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 06 Nov 2026 19:13:27 GMT",
       "version": "1.11.0",
       "tag": "@lage-run/hasher_v1.11.0",

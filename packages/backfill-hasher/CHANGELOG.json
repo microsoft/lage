@@ -2,6 +2,26 @@
   "name": "backfill-hasher",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "6.7.16",
+      "tag": "backfill-hasher_v6.7.16",
+      "comments": {
+        "patch": [
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "backfill-hasher",
+            "commit": "c791069aabef625db27bd7e0bd93a76e04b51b37",
+            "comment": "Traverse the external dependency queue with a cursor instead of repeatedly removing its first entry."
+          },
+          {
+            "author": "beachball",
+            "package": "backfill-hasher",
+            "comment": "Bump workspace-tools to v0.42.4"
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 06 Nov 2026 19:13:27 GMT",
       "version": "6.7.15",
       "tag": "backfill-hasher_v6.7.15",

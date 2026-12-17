@@ -1,8 +1,17 @@
 # Change Log - backfill-cache
 
-<!-- This log was last generated on Fri, 07 Aug 2026 09:19:09 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 5.12.7
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- Create each destination folder once when restoring a local cache hit, instead of once per file. (djmaks@microsoft.com)
+- Update dependency tar-fs to v2.1.6
 
 ## 5.12.6
 

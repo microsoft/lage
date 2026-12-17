@@ -1,8 +1,25 @@
 # Change Log - @lage-run/cli
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.38.1
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- Bump @lage-run/cache to v1.6.10
+- Bump @lage-run/config to v0.9.19
+- Bump @lage-run/hasher to v1.11.1
+- Bump @lage-run/reporters to v1.10.0
+- Bump @lage-run/runners to v1.4.17
+- Bump @lage-run/scheduler to v1.6.17
+- Bump @lage-run/scheduler-types to v0.4.15
+- Bump @lage-run/target-graph to v0.15.14
+- Bump @lage-run/worker-threads-pool to v0.10.5
+- Bump workspace-tools to v0.42.4
 
 ## 0.38.0
 

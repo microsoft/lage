@@ -1,8 +1,17 @@
 # Change Log - workspace-tools
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.42.4
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- Update dependency js-yaml to v4.3.3
+- Update dependency git-url-parse to v16.1.1
 
 ## 0.42.3
 

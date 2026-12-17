@@ -2,6 +2,27 @@
   "name": "workspace-tools",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "0.42.4",
+      "tag": "workspace-tools_v0.42.4",
+      "comments": {
+        "patch": [
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "64567245e8aa4038854f1c1fb08cba944d32eb10",
+            "comment": "Update dependency js-yaml to v4.3.3"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "e319b28bd7ccf730fe2359a6f5b0fe5164c681f5",
+            "comment": "Update dependency git-url-parse to v16.1.1"
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 06 Nov 2026 19:13:27 GMT",
       "version": "0.42.3",
       "tag": "workspace-tools_v0.42.3",

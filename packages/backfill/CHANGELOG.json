@@ -2,6 +2,33 @@
   "name": "backfill",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "6.4.22",
+      "tag": "backfill_v6.4.22",
+      "comments": {
+        "patch": [
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "backfill-cache",
+            "commit": "144e1db207b6065b1cea2b4fc2f41cca7cafc03b",
+            "comment": "Create each destination folder once when restoring a local cache hit, instead of once per file."
+          },
+          {
+            "author": "email not defined",
+            "package": "backfill-cache",
+            "commit": "89be337b4f0f998b32fd4adc747f8bc3198427e3",
+            "comment": "Update dependency tar-fs to v2.1.6"
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "backfill-hasher",
+            "commit": "c791069aabef625db27bd7e0bd93a76e04b51b37",
+            "comment": "Traverse the external dependency queue with a cursor instead of repeatedly removing its first entry."
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 06 Nov 2026 19:13:27 GMT",
       "version": "6.4.21",
       "tag": "backfill_v6.4.21",

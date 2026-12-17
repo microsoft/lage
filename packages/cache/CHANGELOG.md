@@ -1,8 +1,19 @@
 # Change Log - @lage-run/cache
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.6.10
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- Bump @lage-run/config to v0.9.19
+- Bump @lage-run/reporters to v1.10.0
+- Bump @lage-run/target-graph to v0.15.14
+- Bump backfill-cache to v5.12.7
 
 ## 1.6.9
 

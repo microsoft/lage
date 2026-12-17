@@ -1,8 +1,18 @@
 # Change Log - @lage-run/config
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.9.19
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- Bump @lage-run/runners to v1.4.17
+- Bump @lage-run/target-graph to v0.15.14
+- Bump workspace-tools to v0.42.4
 
 ## 0.9.18
 

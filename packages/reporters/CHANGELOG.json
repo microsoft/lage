@@ -2,6 +2,31 @@
   "name": "@lage-run/reporters",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "1.10.0",
+      "tag": "@lage-run/reporters_v1.10.0",
+      "comments": {
+        "minor": [
+          {
+            "author": "elcraig@microsoft.com",
+            "package": "@lage-run/reporters",
+            "commit": "0f4dfa9ec004f38d5fc349887a38cc7bf969004b",
+            "comment": "Merge `@ms-cloudpack/task-reporter` into this package and make `ProgressReporter.cleanup()` synchronous."
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/reporters",
+            "comment": "Bump @lage-run/scheduler-types to v0.4.15"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/reporters",
+            "comment": "Bump @lage-run/target-graph to v0.15.14"
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 06 Nov 2026 19:13:27 GMT",
       "version": "1.9.1",
       "tag": "@lage-run/reporters_v1.9.1",

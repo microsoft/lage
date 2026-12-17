@@ -1,8 +1,22 @@
 # Change Log - @lage-run/hasher
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.11.1
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- Avoid redundant file hashing and stat work, invalidate stale entries, and report native hashing failures explicitly. (djmaks@microsoft.com)
+- Reduce per-file filesystem checks when enumerating Git-tracked inputs while preserving deleted-file, sparse-checkout, and symlink handling. (djmaks@microsoft.com)
+- Update dependency graceful-fs to v4.2.12
+- Reuse resolved package dependencies across targets within each hasher instance. (djmaks@microsoft.com)
+- Bump @lage-run/target-graph to v0.15.14
+- Bump backfill-hasher to v6.7.16
+- Bump workspace-tools to v0.42.4
 
 ## 1.11.0
 

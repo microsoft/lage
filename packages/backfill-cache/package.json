@@ -1,6 +1,6 @@
 {
   "name": "backfill-cache",
-  "version": "5.12.6",
+  "version": "5.12.7",
   "description": "Backfill Cache Providers",
   "license": "MIT",
   "author": "Benjamin Weggersen <bewegger@microsoft.com>",

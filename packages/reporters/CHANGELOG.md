@@ -1,8 +1,18 @@
 # Change Log - @lage-run/reporters
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.10.0
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Minor changes
+
+- Merge `@ms-cloudpack/task-reporter` into this package and make `ProgressReporter.cleanup()` synchronous. (elcraig@microsoft.com)
+- Bump @lage-run/scheduler-types to v0.4.15
+- Bump @lage-run/target-graph to v0.15.14
 
 ## 1.9.1
 

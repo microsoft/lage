@@ -1,8 +1,16 @@
 # Change Log - @lage-run/worker-threads-pool
 
-<!-- This log was last generated on Fri, 07 Aug 2026 09:19:09 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.10.5
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- Bind ThreadWorker's abort listener so aborting a running task no longer throws a private-field TypeError. (djmaks@microsoft.com)
 
 ## 0.10.4
 

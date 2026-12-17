@@ -1,8 +1,24 @@
 # Change Log - @lage-run/scheduler
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.6.17
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- Fail targets instead of hanging when cache hashing fails. (djmaks@microsoft.com)
+- Bump @lage-run/cache to v1.6.10
+- Bump @lage-run/config to v0.9.19
+- Bump @lage-run/hasher to v1.11.1
+- Bump @lage-run/reporters to v1.10.0
+- Bump @lage-run/runners to v1.4.17
+- Bump @lage-run/target-graph to v0.15.14
+- Bump @lage-run/worker-threads-pool to v0.10.5
+- Bump @lage-run/scheduler-types to v0.4.15
 
 ## 1.6.16
 

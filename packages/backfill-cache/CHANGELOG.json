@@ -2,6 +2,27 @@
   "name": "backfill-cache",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "5.12.7",
+      "tag": "backfill-cache_v5.12.7",
+      "comments": {
+        "patch": [
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "backfill-cache",
+            "commit": "144e1db207b6065b1cea2b4fc2f41cca7cafc03b",
+            "comment": "Create each destination folder once when restoring a local cache hit, instead of once per file."
+          },
+          {
+            "author": "email not defined",
+            "package": "backfill-cache",
+            "commit": "89be337b4f0f998b32fd4adc747f8bc3198427e3",
+            "comment": "Update dependency tar-fs to v2.1.6"
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 07 Aug 2026 09:19:09 GMT",
       "version": "5.12.6",
       "tag": "backfill-cache_v5.12.6",

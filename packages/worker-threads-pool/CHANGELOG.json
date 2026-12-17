@@ -2,6 +2,21 @@
   "name": "@lage-run/worker-threads-pool",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "0.10.5",
+      "tag": "@lage-run/worker-threads-pool_v0.10.5",
+      "comments": {
+        "patch": [
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/worker-threads-pool",
+            "commit": "3ea491e783f4ce0a74a615b6336bbc4421bcdb8c",
+            "comment": "Bind ThreadWorker's abort listener so aborting a running task no longer throws a private-field TypeError."
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 07 Aug 2026 09:19:09 GMT",
       "version": "0.10.4",
       "tag": "@lage-run/worker-threads-pool_v0.10.4",

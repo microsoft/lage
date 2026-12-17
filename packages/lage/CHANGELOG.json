@@ -2,6 +2,95 @@
   "name": "lage",
   "entries": [
     {
+      "date": "Thu, 17 Dec 2026 20:09:40 GMT",
+      "version": "2.17.2",
+      "tag": "lage_v2.17.2",
+      "comments": {
+        "patch": [
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "backfill-cache",
+            "commit": "144e1db207b6065b1cea2b4fc2f41cca7cafc03b",
+            "comment": "Create each destination folder once when restoring a local cache hit, instead of once per file."
+          },
+          {
+            "author": "email not defined",
+            "package": "backfill-cache",
+            "commit": "89be337b4f0f998b32fd4adc747f8bc3198427e3",
+            "comment": "Update dependency tar-fs to v2.1.6"
+          },
+          {
+            "author": "elcraig@microsoft.com",
+            "package": "lage",
+            "commit": "20a90a57152ee92ea026d813d632772ff2c6564c",
+            "comment": "Update bundled dependencies"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "64567245e8aa4038854f1c1fb08cba944d32eb10",
+            "comment": "Update dependency js-yaml to v4.3.3"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "e319b28bd7ccf730fe2359a6f5b0fe5164c681f5",
+            "comment": "Update dependency git-url-parse to v16.1.1"
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "backfill-hasher",
+            "commit": "c791069aabef625db27bd7e0bd93a76e04b51b37",
+            "comment": "Traverse the external dependency queue with a cursor instead of repeatedly removing its first entry."
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/hasher",
+            "commit": "56309d24a2a7b2a1960af0adfca5e59b35c9d2c5",
+            "comment": "Avoid redundant file hashing and stat work, invalidate stale entries, and report native hashing failures explicitly."
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/hasher",
+            "commit": "92815a9fe5f24ecf52f5d13e073708cbdaf8c487",
+            "comment": "Reduce per-file filesystem checks when enumerating Git-tracked inputs while preserving deleted-file, sparse-checkout, and symlink handling."
+          },
+          {
+            "author": "email not defined",
+            "package": "@lage-run/hasher",
+            "commit": "7ae0efac86b2a3b41d6b5273702524acb268e0eb",
+            "comment": "Update dependency graceful-fs to v4.2.12"
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/hasher",
+            "commit": "ae9d2d3a9b7f1ba7969f2e00c15a59c57f6590db",
+            "comment": "Reuse resolved package dependencies across targets within each hasher instance."
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/scheduler",
+            "commit": "56309d24a2a7b2a1960af0adfca5e59b35c9d2c5",
+            "comment": "Fail targets instead of hanging when cache hashing fails."
+          },
+          {
+            "author": "djmaks@microsoft.com",
+            "package": "@lage-run/worker-threads-pool",
+            "commit": "3ea491e783f4ce0a74a615b6336bbc4421bcdb8c",
+            "comment": "Bind ThreadWorker's abort listener so aborting a running task no longer throws a private-field TypeError."
+          }
+        ],
+        "minor": [
+          {
+            "author": "elcraig@microsoft.com",
+            "package": "@lage-run/reporters",
+            "commit": "0f4dfa9ec004f38d5fc349887a38cc7bf969004b",
+            "comment": "Merge `@ms-cloudpack/task-reporter` into this package and make `ProgressReporter.cleanup()` synchronous."
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 06 Nov 2026 19:13:27 GMT",
       "version": "2.17.1",
       "tag": "lage_v2.17.1",

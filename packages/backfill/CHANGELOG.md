@@ -1,8 +1,20 @@
 # Change Log - backfill
 
-<!-- This log was last generated on Fri, 06 Nov 2026 19:13:27 GMT and should not be manually modified. -->
+<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 6.4.22
+
+Thu, 17 Dec 2026 20:09:40 GMT
+
+### Patches
+
+- `backfill-cache`
+  - Create each destination folder once when restoring a local cache hit, instead of once per file. (djmaks@microsoft.com)
+  - Update dependency tar-fs to v2.1.6
+- `backfill-hasher`
+  - Traverse the external dependency queue with a cursor instead of repeatedly removing its first entry. (djmaks@microsoft.com)
 
 ## 6.4.21
 
