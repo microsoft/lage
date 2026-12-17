@@ -18,9 +18,9 @@ parameters:
 
 resources:
   repositories:
-    - repository: OfficePipelineTemplates
+    - repository: M365GPT
       type: git
-      name: 1ESPipelineTemplates/OfficePipelineTemplates
+      name: 1ESPipelineTemplates/M365GPT
       ref: refs/tags/release
 
 variables:
@@ -38,7 +38,7 @@ variables:
         releaseToolArtifactName: release-api-tool
 
 extends:
-  template: v1/Office.Official.PipelineTemplate.yml@OfficePipelineTemplates
+  template: v1/M365.Official.PipelineTemplate.yml@M365GPT
   parameters:
     pool:
       name: Azure-Pipelines-1ESPT-ExDShared
