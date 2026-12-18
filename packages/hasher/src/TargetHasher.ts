@@ -1,7 +1,8 @@
 import type { Logger } from "@lage-run/logger";
 import type { Target } from "@lage-run/target-graph";
-import { resolveExternalDependencies } from "backfill-hasher";
+import fs from "fs";
 import { hash } from "glob-hasher";
+import path from "path";
 import {
   createDependencyMap,
   type DependencyMap,
@@ -16,6 +17,7 @@ import { PackageTree } from "./PackageTree.js";
 import { getInputFiles } from "./getInputFiles.js";
 import { hashStrings } from "./hashStrings.js";
 import { globAsyncCached } from "./globAsyncCached.js";
+import { resolveRootDependencies, resolveWorkspaceDependencies } from "./resolveWorkspaceDependencies.js";
 
 export interface TargetHasherOptions {
   root: string;
@@ -61,6 +63,12 @@ export class TargetHasher {
   private targetHashes: Record<string, string> = {};
   /** Package metadata and the parsed lockfile are fixed for this hasher's lifetime. */
   private resolvedDependenciesCache = new Map<string, readonly string[]>();
+  /**
+   * Fingerprint of the dependencies installed by the repo root's package.json (when the lock file has a dependency
+   * graph), which can affect every package's tasks
+   */
+  private rootDependencies: readonly string[] = [];
+  private lockFileHash: string | undefined;
 
   public dependencyMap: DependencyMap = {
     dependencies: new Map(),
@@ -119,14 +127,29 @@ export class TargetHasher {
         return this.packageTree.initialize();
       }),
 
-      parseLockFile(root).then((lockInfo) => (this.lockInfo = lockInfo)),
-    ]);
+      parseLockFile(root).then((lockInfo) => {
+        this.lockInfo = lockInfo;
+      }),
+    ]).then(() => {
+      // Checking the root's links needs the workspace packages, so this waits for both
+      const lockInfo = this.lockInfo!;
+      if (lockInfo.dependencyGraph?.incomplete) {
+        this.logger?.warn(
+          `${lockInfo.lockFilePath ?? "The lock file"} leaves out some dependencies (such as with pnpm's excludeLinksFromLockfile setting), so any lock file change will invalidate every package's cache.`
+        );
+      }
+      const { fingerprint, complete } = resolveRootDependencies({ root, packageInfos: this.packageInfos, lockInfo });
+      this.rootDependencies = complete ? fingerprint : [...fingerprint, this.getIncompleteLockFileHash("the repo root")].sort();
+    });
 
     await this.initializedPromise;
 
     if (this.logger !== undefined) {
       const globalInputsHash = hashStrings(Object.values(this.globalInputsHash ?? {}));
       this.logger.verbose(`Global inputs hash: ${globalInputsHash}`);
+      if (this.rootDependencies.length) {
+        this.logger.verbose(`Repo root dependencies hash: ${hashStrings([...this.rootDependencies])}`);
+      }
     }
   }
 
@@ -163,6 +186,7 @@ export class TargetHasher {
     const combinedHashes = [
       // Environmental hashes
       ...Object.values(globalFileHashes),
+      ...this.rootDependencies,
       `${target.id}|${JSON.stringify(this.options.cliArgs)}`,
       this.options.cacheKey || "",
 
@@ -187,17 +211,44 @@ export class TargetHasher {
       return cached;
     }
 
-    const { dependencies, devDependencies } = this.packageInfos[packageName];
+    const { dependencies, devDependencies, packageJsonPath } = this.packageInfos[packageName];
     const allDependencies: Record<string, string> = {
       ...dependencies,
       ...devDependencies,
     };
     const internalDeps = Object.keys(allDependencies).filter((dep) => this.packageInfos[dep]);
-    const externalDeps = resolveExternalDependencies(allDependencies, this.packageInfos, this.lockInfo!);
+    const { fingerprint: externalDeps, complete } = resolveWorkspaceDependencies({
+      root: this.options.root,
+      packageDir: path.dirname(packageJsonPath),
+      dependencies: allDependencies,
+      packageInfos: this.packageInfos,
+      lockInfo: this.lockInfo!,
+    });
+    if (!complete) {
+      externalDeps.push(this.getIncompleteLockFileHash(`"${packageName}"`));
+    }
     const resolvedDependencies = [...internalDeps, ...externalDeps].sort();
     this.resolvedDependenciesCache.set(packageName, resolvedDependencies);
 
     return resolvedDependencies;
+  }
+
+  /**
+   * Get a hash of the whole lock file, for a package whose dependencies the lock file doesn't fully describe.
+   * This makes any lock file change invalidate the package's cache.
+   */
+  private getIncompleteLockFileHash(description: string): string {
+    const lockFilePath = this.lockInfo?.lockFilePath;
+    // An incomplete dependency graph affects every package, so it's reported once when initializing instead
+    if (!this.lockInfo?.dependencyGraph?.incomplete) {
+      this.logger?.warn(
+        `Could not find all dependencies of ${description} in ${lockFilePath ?? "the lock file"}, so any lock file change will invalidate its cache.`
+      );
+    }
+    if (this.lockFileHash === undefined) {
+      this.lockFileHash = lockFilePath ? hashStrings(fs.readFileSync(lockFilePath, "utf8")) : hashStrings(JSON.stringify(this.lockInfo));
+    }
+    return this.lockFileHash;
   }
 
   private async getEnvironmentGlobHashes(root: string, target: Target): Promise<Record<string, string>> {
