@@ -1,4 +1,4 @@
-import type { PackageInfos } from "workspace-tools";
+import { getPackageInfo, type PackageInfos } from "workspace-tools";
 import { builtInTargetTypes } from "./builtInTargetTypes.js";
 import { getWeight } from "./getWeight.js";
 import { getPackageAndTask, getStagedTargetId, getTargetId } from "./targetId.js";
@@ -15,6 +15,8 @@ export class TargetFactory {
   /** All scripts found in any package (not counting the root package) */
   private packageScripts: Set<string> = new Set<string>();
 
+  private rootScripts?: Set<string>;
+
   constructor(private options: TargetFactoryOptions) {
     const { packageInfos } = options;
     for (const info of Object.values(packageInfos)) {
@@ -24,7 +26,7 @@ export class TargetFactory {
     }
   }
 
-  private getTargetType(task: string, config: TargetConfig): string {
+  private getTargetType(task: string, config: TargetConfig, isGlobal = false): string {
     // If the target doesn't define a type, return npmScript if any package in the repo has that script.
     //
     // TODO: This is a bit silly that we check all the scripts in the repo rather than verifying
@@ -33,14 +35,28 @@ export class TargetFactory {
     // the target graph optimization step to be moved into this package (maybe under a flag).
     //
     // Edge cases if this is tried in the future:
-    // - For global targets, we might need to look at the root package.json, which isn't included in
-    //   packageInfos and would have to be plumbed through or read separately.
     // - In NpmScriptRunner (runners package) there's an alternate way of specifying the script via
     //   NpmScriptRunnerOptions.script. The best approach to avoid losing type safety might be to
     //   move the <Type>TargetOptions types for built-in runners to this package--the parts of this
     //   package used by WorkspaceTargetGraphBuilder already have other built-in runner logic despite
     //   the theoretical division.
-    return config.type || (this.packageScripts.has(task) ? builtInTargetTypes.npmScript : builtInTargetTypes.noop);
+    if (config.type) {
+      return config.type;
+    }
+
+    if (this.packageScripts.has(task)) {
+      return builtInTargetTypes.npmScript;
+    }
+
+    // The root package isn't normally in packageInfos. Its scripts only apply to global targets.
+    if (isGlobal) {
+      this.rootScripts ??= new Set(Object.keys(getPackageInfo(this.options.root)?.scripts ?? {}));
+      if (this.rootScripts.has(task)) {
+        return builtInTargetTypes.npmScript;
+      }
+    }
+
+    return builtInTargetTypes.noop;
   }
 
   /**
@@ -81,7 +97,7 @@ export class TargetFactory {
     const target: Target = {
       id,
       label: id,
-      type: this.getTargetType(task, config),
+      type: this.getTargetType(task, config, true),
       task,
       cache: config.cache !== false,
       skipRemoteCache: config.skipRemoteCache === true,

@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@lage-run/target-graph",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "Run global targets whose scripts are defined only in the root package.json.",
+      "email": "145515129+Boulea7@users.noreply.github.com"
+    }
+  ]
+}
