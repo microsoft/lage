@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@lage-run/target-graph",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "Preserve task dependencies across consecutive no-op tasks.",
+      "email": "145515129+Boulea7@users.noreply.github.com"
+    }
+  ]
+}
