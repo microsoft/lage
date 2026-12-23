@@ -39,6 +39,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@algolia/autocomplete-core@npm:1.19.15":
+  version: 1.19.15
+  resolution: "@algolia/autocomplete-core@npm:1.19.15"
+  dependencies:
+    "@algolia/autocomplete-plugin-algolia-insights": "npm:1.19.15"
+    "@algolia/autocomplete-shared": "npm:1.19.15"
+  checksum: 10c0/1a401e321dfaafb504b7b2dc72eb2fc3e327be7679c52a3649a5ab056728014a94ab628eabaffd4cb0323cf222cc63d1c70ab79fb5a79bbb8d9e5b7ffaaefa9c
+  languageName: node
+  linkType: hard
+
 "@algolia/autocomplete-js@npm:^1.8.2":
   version: 1.19.13
   resolution: "@algolia/autocomplete-js@npm:1.19.13"
@@ -66,6 +76,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@algolia/autocomplete-plugin-algolia-insights@npm:1.19.15":
+  version: 1.19.15
+  resolution: "@algolia/autocomplete-plugin-algolia-insights@npm:1.19.15"
+  dependencies:
+    "@algolia/autocomplete-shared": "npm:1.19.15"
+  peerDependencies:
+    search-insights: ">= 1 < 3"
+  checksum: 10c0/63ef38093cc2243dfa33071d7dfcb7a7d99677f95284c814899962fdaf7fff48a2d4147878d2031e813a322b01510de3f7c3023db47e036f3e5d145aab346737
+  languageName: node
+  linkType: hard
+
 "@algolia/autocomplete-preset-algolia@npm:1.19.13":
   version: 1.19.13
   resolution: "@algolia/autocomplete-preset-algolia@npm:1.19.13"
@@ -85,6 +106,16 @@ __metadata:
     "@algolia/client-search": ">= 4.9.1 < 6"
     algoliasearch: ">= 4.9.1 < 6"
   checksum: 10c0/5f05a7af97386cde87407755e0fe7980dd79f8804694b62beec91380fc891abfb2b2f3c033de8cbb0f5ef713095da28708aa5b742060c9f2098ca4c4afee3b3d
+  languageName: node
+  linkType: hard
+
+"@algolia/autocomplete-shared@npm:1.19.15":
+  version: 1.19.15
+  resolution: "@algolia/autocomplete-shared@npm:1.19.15"
+  peerDependencies:
+    "@algolia/client-search": ">= 4.9.1 < 6"
+    algoliasearch: ">= 4.9.1 < 6"
+  checksum: 10c0/f6d2bbba206d4c0242825509f7a60a857bb8b28e97657cf64d20547093e62975edeaf2f9f9060ef05599c0a385920fd869d8ce51985ad7eb8deb6c8b4bc22bf0
   languageName: node
   linkType: hard
 
