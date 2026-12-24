@@ -105,7 +105,11 @@ export class NpmScriptRunner implements TargetRunner {
      * Actually spawn the npm client to run the task
      */
     const args = [...taskArgs, ...(target.options?.taskArgs ?? [])];
-    const npmRunArgs = ["run", task, ...(args.length > 0 ? ["--", ...args] : [])];
+    // npm needs "--" before script arguments, and yarn 1 needs it if they contain another "--".
+    // Otherwise it's omitted because yarn 2+ and pnpm 7+ pass it on to the script.
+    // (Keep this in sync with getNpmArgs for the info command in @lage-run/cli.)
+    const needsSeparator = npmCmd === "npm" ? args.length > 0 : npmCmd === "yarn" && args.includes("--");
+    const npmRunArgs = ["run", task, ...(needsSeparator ? ["--"] : []), ...args];
     const npmRunNodeOptions = [nodeOptions, (target.options as NpmScriptTargetOptions)?.nodeOptions].filter(Boolean).join(" ");
 
     return await new Promise<void>((resolve, reject) => {

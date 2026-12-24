@@ -123,6 +123,40 @@ describe("info command", () => {
     expect(jsonOutput).toMatchSnapshot();
   });
 
+  it.each([
+    { npmClient: "npm" as const, separator: ["--"], separatorIfNested: ["--"] },
+    { npmClient: "yarn" as const, separator: [], separatorIfNested: ["--"] },
+    { npmClient: "pnpm" as const, separator: [], separatorIfNested: [] },
+  ])(
+    "only separates script arguments with -- if required by the client ($npmClient)",
+    async ({ npmClient, separator, separatorIfNested }) => {
+      repo = new Monorepo("info-script-args");
+      await repo.init({
+        lageConfig: { pipeline: { build: [] }, npmClient },
+        packages: { a: { scripts: { build: "echo building" } } },
+      });
+      repo.prepare();
+
+      const getCommand = async (args: string[]) => {
+        const results = await repo!.runLage("writeInfo", args);
+        const { packageTasks } = parseNdJson(results.stdout, results.stderr)[0].data as InfoResult;
+        return packageTasks.find(({ id }) => id === "a#build")!.command;
+      };
+
+      expect(await getCommand(["build", "--", "--foo", "bar"])).toEqual([npmClient, "run", "build", ...separator, "--foo", "bar"]);
+      expect(await getCommand(["build", "--", "--foo", "--", "bar"])).toEqual([
+        npmClient,
+        "run",
+        "build",
+        ...separatorIfNested,
+        "--foo",
+        "--",
+        "bar",
+      ]);
+      expect(await getCommand(["build"])).toEqual([npmClient, "run", "build"]);
+    }
+  );
+
   it("custom inputs, outputs and weight value", async () => {
     repo = new Monorepo("scoped-info");
 
