@@ -54,7 +54,11 @@ export function getPackagesByFiles(
   const packages = new Set<string>();
 
   for (const file of filteredFiles) {
-    const candidates = workspaces.filter((pkg) => file.startsWith(path.relative(root, pkg.path).replace(/\\/g, "/")));
+    const candidates = workspaces.filter((pkg) => {
+      const relativePath = path.relative(root, pkg.path).replace(/\\/g, "/");
+      // The path is empty for a package at the root, which contains every file
+      return !relativePath || file === relativePath || file.startsWith(`${relativePath}/`);
+    });
 
     if (candidates.length) {
       const found = candidates.reduce((fnd, item) => (fnd.path.length > item.path.length ? fnd : item), candidates[0]);
