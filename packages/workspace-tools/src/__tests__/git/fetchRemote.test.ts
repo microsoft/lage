@@ -8,6 +8,9 @@ import { fetchRemote } from "../../git/fetchRemote.js";
 /** Call git helper but throw on error by default */
 const git = (args: string[], opts: GitOptions) => _git(args, { throwOnError: true, ...opts });
 
+const getRemoteBranchNames = (cwd: string) =>
+  git(["branch", "--remotes", "--format=%(refname:short)"], { cwd }).stdout.split("\n");
+
 describe("fetchRemote", () => {
   afterAll(() => {
     cleanupFixtures();
@@ -62,6 +65,21 @@ describe("fetchRemote", () => {
     expect(() => fetchRemote({ remote: "origin", remoteBranch: "nope", cwd })).toThrow(
       'Fetching branch "nope" from remote "origin" failed'
     );
+  });
+
+  it("passes extra command line options", () => {
+    const branchName = "feature";
+    const cwd = setupFixture(undefined, { git: true });
+
+    const remoteCwd = setupLocalRemote({ cwd, remoteName: "origin" });
+    git(["branch", branchName], { cwd: remoteCwd });
+    fetchRemote({ remote: "origin", cwd });
+    expect(getRemoteBranchNames(cwd)).toContain(`origin/${branchName}`);
+
+    // Delete the branch on the remote, and verify that --prune also deletes the local ref
+    git(["branch", "-D", branchName], { cwd: remoteCwd });
+    fetchRemote({ remote: "origin", options: ["--prune"], cwd });
+    expect(getRemoteBranchNames(cwd)).not.toContain(`origin/${branchName}`);
   });
 
   it("throws error when remoteBranch is specified without remote", () => {

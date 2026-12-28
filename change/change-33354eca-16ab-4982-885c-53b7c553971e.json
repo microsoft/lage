@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "workspace-tools",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "Fix `fetchRemote` failing when `options` are specified",
+      "email": "email not defined"
+    }
+  ]
+}

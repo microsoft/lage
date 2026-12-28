@@ -20,10 +20,10 @@ export function fetchRemote(remoteOrOptions: string | GitFetchOptions, cwd?: str
 
   const fetchArgs = [
     "fetch",
+    ...(options || []),
     "--",
     ...(remote ? [remote] : []),
     ...(remoteBranch ? [remoteBranch] : []),
-    ...(options || []),
   ];
 
   git(fetchArgs, {
