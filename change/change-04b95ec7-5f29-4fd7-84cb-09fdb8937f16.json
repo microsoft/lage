@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "workspace-tools",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "Fix `getFullBranchRef` returning the wrong ref when another branch ends with the same name (such as `user/feature` for `feature`)",
+      "email": "email not defined"
+    }
+  ]
+}

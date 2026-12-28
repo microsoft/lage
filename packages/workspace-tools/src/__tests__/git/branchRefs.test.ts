@@ -62,6 +62,16 @@ describe("getFullBranchRef", () => {
     expect(result).toBe("refs/heads/feature");
   });
 
+  it("ignores other branches ending with the same name", () => {
+    const cwd = setupFixture(undefined, { git: true });
+    git(["branch", "feature"], { cwd });
+    git(["branch", "user/feature"], { cwd });
+    git(["branch", "user/other"], { cwd });
+
+    expect(getFullBranchRef({ branch: "feature", cwd })).toBe("refs/heads/feature");
+    expect(getFullBranchRef({ branch: "other", cwd })).toBeNull();
+  });
+
   it("returns null for non-existent branch", () => {
     const cwd = setupFixture(undefined, { git: true });
 
