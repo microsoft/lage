@@ -1,4 +1,4 @@
-import { git, processGitOutput } from "./git.js";
+import { git, processGitOutput, unquotedPathArgs } from "./git.js";
 import type { GitCommonOptions } from "./types.js";
 
 /**
@@ -22,7 +22,7 @@ export function listAllTrackedFiles(
     ? { patterns: patternsOrOptions, cwd: cwd! }
     : patternsOrOptions;
 
-  const results = git(["ls-files", ...patterns], { throwOnError: true, ...options });
+  const results = git([...unquotedPathArgs, "ls-files", ...patterns], { throwOnError: true, ...options });
 
   return processGitOutput(results);
 }

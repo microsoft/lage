@@ -120,6 +120,16 @@ describe("getChangesBetweenRefs", () => {
 
     expect(result).toEqual(["file.ts"]);
   });
+
+  it("returns non-ASCII paths without quoting", () => {
+    const cwd = setupFixture(undefined, { git: true });
+
+    fs.writeFileSync(path.join(cwd, "日本語.ts"), "content");
+    git(["add", "-A"], { cwd });
+    git(["commit", "-m", "commit1"], { cwd });
+
+    expect(getChangesBetweenRefs({ fromRef: "HEAD~1", cwd })).toEqual(["日本語.ts"]);
+  });
 });
 
 describe("getBranchChanges", () => {

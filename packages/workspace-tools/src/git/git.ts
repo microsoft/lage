@@ -148,6 +148,12 @@ export function gitFailFast(args: string[], options?: GitCommonOptions & { noExi
 }
 
 /**
+ * Global git args to output non-ASCII paths as-is. By default, git quotes and octal-escapes them.
+ * @internal
+ */
+export const unquotedPathArgs = ["-c", "core.quotePath=false"] as const;
+
+/**
  * Processes git command output by splitting it into lines and filtering out empty lines.
  * Also filters out `node_modules` lines if specified in options.
  *

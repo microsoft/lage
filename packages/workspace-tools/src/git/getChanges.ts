@@ -1,7 +1,7 @@
-import { git, processGitOutput } from "./git.js";
+import { git, processGitOutput, unquotedPathArgs } from "./git.js";
 import type { GetChangesBetweenRefsOptions, GitBranchOptions, GitCommonOptions } from "./types.js";
 
-const diffArgs = ["--no-pager", "diff", "--name-only", "--relative"] as const;
+const diffArgs = [...unquotedPathArgs, "--no-pager", "diff", "--name-only", "--relative"] as const;
 
 /**
  * Gets file paths with changes between two git references (commits, branches, tags).
@@ -112,7 +112,7 @@ export function getUntrackedChanges(cwd: string): string[];
 export function getUntrackedChanges(cwdOrOptions: string | GitCommonOptions): string[] {
   const options: GitCommonOptions = typeof cwdOrOptions === "string" ? { cwd: cwdOrOptions } : cwdOrOptions;
 
-  const results = git(["ls-files", "--others", "--exclude-standard"], {
+  const results = git([...unquotedPathArgs, "ls-files", "--others", "--exclude-standard"], {
     description: "Gathering information about untracked changes",
     throwOnError: true,
     ...options,

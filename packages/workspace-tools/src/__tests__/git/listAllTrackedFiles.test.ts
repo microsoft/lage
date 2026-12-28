@@ -41,6 +41,15 @@ describe("listAllTrackedFiles", () => {
     expect(result).toEqual(["file1.ts", "readme.md", "staged.ts", "subdir/file2.ts"]);
   });
 
+  it("returns non-ASCII paths without quoting", () => {
+    const cwd = setupFixture(undefined, { git: true });
+
+    fs.writeFileSync(path.join(cwd, "日本語.ts"), "content");
+    git(["add", "-A"], { cwd });
+
+    expect(listAllTrackedFiles({ patterns: [], cwd })).toEqual(["日本語.ts"]);
+  });
+
   it("filters by pattern", () => {
     const cwd = setupFixture(undefined, { git: true });
 

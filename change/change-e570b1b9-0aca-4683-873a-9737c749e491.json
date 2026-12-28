@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "workspace-tools",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "Return non-ASCII file paths unquoted from git change and file listing helpers, so changed packages are detected correctly",
+      "email": "email not defined"
+    }
+  ]
+}
