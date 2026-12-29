@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "workspace-tools",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "Fix `getPackagesByFiles` matching files in folders whose names start with a package folder name (such as `packages/app-assets` for a package at `packages/app`)",
+      "email": "email not defined"
+    }
+  ]
+}

@@ -28,6 +28,27 @@ describe("getPackagesByFiles", () => {
     );
   });
 
+  it("does not match a file in a folder whose name starts with a package folder name", () => {
+    const root = path.resolve("preloaded-workspace");
+    const packageInfos: PackageInfos = {
+      app: { name: "app", version: "1.0.0", packageJsonPath: path.join(root, "packages/app/package.json") },
+    };
+    const files = ["packages/app-assets/logo.svg"];
+
+    expect(getPackagesByFiles({ root, files, packageInfos })).toEqual([]);
+  });
+
+  it("matches files outside other packages to a package at the root", () => {
+    const root = path.resolve("preloaded-workspace");
+    const packageInfos: PackageInfos = {
+      root: { name: "root", version: "1.0.0", packageJsonPath: path.join(root, "package.json") },
+      app: { name: "app", version: "1.0.0", packageJsonPath: path.join(root, "packages/app/package.json") },
+    };
+    const files = ["packages/app-assets/logo.svg"];
+
+    expect(getPackagesByFiles({ root, files, packageInfos })).toEqual(["root"]);
+  });
+
   it("can find all packages that contain the files in a monorepo", () => {
     const root = setupFixture("monorepo-basic-yarn-1");
 
