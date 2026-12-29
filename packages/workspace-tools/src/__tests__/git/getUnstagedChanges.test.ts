@@ -39,6 +39,17 @@ describe("getUnstagedChanges", () => {
     expect(result).toEqual(["dir/file2.ts", "file1.ts"]);
   });
 
+  it("returns non-ASCII paths without quoting", () => {
+    const cwd = setupFixture(undefined, { git: true });
+
+    fs.writeFileSync(path.join(cwd, "日本語.ts"), "original");
+    git(["add", "-A"], { cwd });
+    git(["commit", "-m", "initial"], { cwd });
+    fs.writeFileSync(path.join(cwd, "日本語.ts"), "modified");
+
+    expect(getUnstagedChanges({ cwd })).toEqual(["日本語.ts"]);
+  });
+
   it("does not include staged changes", () => {
     const cwd = setupFixture(undefined, { git: true });
 

@@ -57,6 +57,15 @@ describe("getStagedChanges", () => {
     expect(result).toEqual(["staged.js"]);
   });
 
+  it("returns non-ASCII paths without quoting", () => {
+    const cwd = setupFixture(undefined, { git: true });
+
+    fs.writeFileSync(path.join(cwd, "日本語.ts"), "content");
+    git(["add", "-A"], { cwd });
+
+    expect(getStagedChanges({ cwd })).toEqual(["日本語.ts"]);
+  });
+
   it("returns empty array when nothing is staged", () => {
     const cwd = setupFixture(undefined, { git: true });
 

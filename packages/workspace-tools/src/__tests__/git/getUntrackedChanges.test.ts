@@ -60,6 +60,14 @@ describe("getUntrackedChanges", () => {
     expect(result).toEqual([]);
   });
 
+  it("returns non-ASCII paths without quoting", () => {
+    const cwd = setupFixture(undefined, { git: true });
+
+    fs.writeFileSync(path.join(cwd, "日本語.ts"), "content");
+
+    expect(getUntrackedChanges({ cwd })).toEqual(["日本語.ts"]);
+  });
+
   it("respects gitignore patterns", () => {
     const cwd = setupFixture(undefined, { git: true });
 
