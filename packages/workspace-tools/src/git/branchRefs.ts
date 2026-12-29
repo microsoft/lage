@@ -32,7 +32,7 @@ export function getFullBranchRef(branchOrOptions: string | GitBranchOptions, cwd
   const { branch, ...options } =
     typeof branchOrOptions === "string" ? { branch: branchOrOptions, cwd: cwd! } : branchOrOptions;
 
-  const showRefResults = git(["show-ref", "--heads", branch], options);
+  const showRefResults = git(["show-ref", "--verify", `refs/heads/${branch}`], options);
 
   return showRefResults.success ? showRefResults.stdout.split(" ")[1] : null;
 }
