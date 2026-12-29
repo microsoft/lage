@@ -100,40 +100,34 @@ fn normalize_path(base_cwd: &str, file_path: PathBuf) -> String {
     .replace("\\", "/")
 }
 
-fn read_file(path: &Path) -> Result<Vec<u8>, anyhow::Error> {
-  let read_bytes = fs::read(path);
+fn read_file(path: &Path) -> std::io::Result<Vec<u8>> {
+  let bytes = fs::read(path)?;
 
   let mut result = Vec::new();
   let mut prev_byte: Option<u8> = None;
 
-  if let Ok(ref bytes) = read_bytes {
-    if is_binary(bytes) {
-      return Ok(bytes.clone());
-    }
+  if is_binary(&bytes) {
+    return Ok(bytes);
   }
 
-  if let Ok(ref bytes) = read_bytes {
-    for byte in bytes.clone() {
-      match (prev_byte, byte) {
-        (Some(b'\r'), b'\n') => {}
-        (None, _) => {}
-        (Some(ref b), _) => {
-          // Not a CRLF, add previous byte to output vector
-          result.push(*b);
-        }
-      }
-
-      prev_byte = Some(byte);
-    }
-
-    // Add last byte to output vector if it was not a CR
-    if let Some(byte) = prev_byte {
-      if byte != b'\r' {
-        result.push(byte);
+  for byte in bytes {
+    match (prev_byte, byte) {
+      (Some(b'\r'), b'\n') => {}
+      (None, _) => {}
+      (Some(ref b), _) => {
+        // Not a CRLF, add previous byte to output vector
+        result.push(*b);
       }
     }
-  } else {
-    return Err(anyhow::anyhow!("Failed to read file"));
+
+    prev_byte = Some(byte);
+  }
+
+  // Add last byte to output vector if it was not a CR
+  if let Some(byte) = prev_byte {
+    if byte != b'\r' {
+      result.push(byte);
+    }
   }
 
   Ok(result)

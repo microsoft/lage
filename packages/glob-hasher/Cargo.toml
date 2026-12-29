@@ -14,7 +14,6 @@ napi = { version = "3.0.0", default-features = false, features = ["napi10"] }
 napi-derive = "3.0.0"
 ignore = "0.4.20"
 dashmap = { version = "5.4.0", features = ["rayon"] }
-anyhow = "1.0.51"
 rayon = "1.6.1"
 gix-features = { version = "0.38.2", features = ["fast-sha1"] }
 gix-hash = "0.14.2"
@@ -29,4 +28,4 @@ lto = true
 
 [dependencies.xxhash-rust]
 version = "0.8.5"
-features = ["xxh3", "const_xxh3"]
+features = ["xxh3"]
