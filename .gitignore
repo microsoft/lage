@@ -13,6 +13,12 @@ coverage
 profile*.json
 temp
 *.tgz
+*.node
+/packages/glob-hasher/target/
+/packages/glob-hasher/LICENSE
+/packages/glob-hasher/NOTICE
+/packages/glob-hasher-native/*/LICENSE
+/packages/glob-hasher-native/*/NOTICE
 .claude/settings.local.json
 *.tsbuildinfo
 *.tmp.*
