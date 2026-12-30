@@ -1,0 +1,92 @@
+lockfileVersion: '6.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      is-number:
+        specifier: 7.0.0
+        version: 7.0.0
+
+  packages/a:
+    dependencies:
+      b:
+        specifier: workspace:*
+        version: link:../b
+      is-odd:
+        specifier: 3.0.1
+        version: 3.0.1
+      local:
+        specifier: file:../../vendor/local
+        version: file:vendor/local
+      odd-alias:
+        specifier: npm:is-odd@3.0.1
+        version: /is-odd@3.0.1
+
+  packages/b:
+    dependencies:
+      is-number:
+        specifier: 6.0.0
+        version: 6.0.0
+
+packages:
+
+  /is-buffer@1.1.6:
+    resolution: {integrity: sha1-76ouqdqg16suoTqXsritUf776L4=}
+    dev: false
+
+  /is-even@1.0.0:
+    resolution: {integrity: sha1-drUFX7rY0pSoa2qUkBXhyXtxfAY=}
+    engines: {node: '>=0.10.0'}
+    dependencies:
+      is-odd: 0.1.2
+    dev: false
+
+  /is-number@3.0.0:
+    resolution: {integrity: sha1-JP1iAaR4LPUFYcgQJ2r8fRLXEZU=}
+    engines: {node: '>=0.10.0'}
+    dependencies:
+      kind-of: 3.2.2
+    dev: false
+
+  /is-number@6.0.0:
+    resolution: {integrity: sha1-5tFa0x/CYoh8zPIXrl+TFvgbGZU=}
+    engines: {node: '>=0.10.0'}
+    dev: false
+
+  /is-number@7.0.0:
+    resolution: {integrity: sha1-dTU0W4lnNNX4DE0GxQlVUnoU8Ss=}
+    engines: {node: '>=0.12.0'}
+    dev: true
+
+  /is-odd@0.1.2:
+    resolution: {integrity: sha1-vFc7XONx7yqtbm9JeZtyvvE5eKc=}
+    engines: {node: '>=0.10.0'}
+    dependencies:
+      is-number: 3.0.0
+    dev: false
+
+  /is-odd@3.0.1:
+    resolution: {integrity: sha1-ZRAbrzcn1yi2b6YvUM2n8tOYlgE=}
+    engines: {node: '>=4'}
+    dependencies:
+      is-number: 6.0.0
+    dev: false
+
+  /kind-of@3.2.2:
+    resolution: {integrity: sha1-MeohpzS6ubuw8yRm2JOupR5KPGQ=}
+    engines: {node: '>=0.10.0'}
+    dependencies:
+      is-buffer: 1.1.6
+    dev: false
+
+  file:vendor/local:
+    resolution: {directory: vendor/local, type: directory}
+    name: local
+    dependencies:
+      is-even: 1.0.0
+    dev: false

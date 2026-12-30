@@ -26,11 +26,18 @@ export function readYaml<TReturn>(file: string): TReturn {
  * parsed document in order. Delay-loads `js-yaml` to avoid perf penalty.
  */
 export function readYamlDocuments<TReturn>(file: string): TReturn[] {
+  return parseYamlDocuments<TReturn>(fs.readFileSync(file, "utf8"));
+}
+
+/**
+ * Parse YAML content that may contain multiple `---`-separated documents, returning each parsed
+ * document in order. Delay-loads `js-yaml` to avoid perf penalty.
+ */
+export function parseYamlDocuments<TReturn>(content: string): TReturn[] {
   // This is delay loaded to avoid the perf penalty of parsing YAML utilities any time the package
   // is used (since usage of the YAML utilities is less common).
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const jsYaml: typeof jsYamlType = require("js-yaml");
-  const content = fs.readFileSync(file, "utf8");
 
   return jsYaml.loadAll(content) as TReturn[];
 }
