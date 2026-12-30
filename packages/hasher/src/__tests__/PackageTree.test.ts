@@ -167,7 +167,7 @@ describe("PackageTree", () => {
     await packageTree.initialize();
     expect(packageTree.getPackageFiles("package-a", ["**/*"])).toContain(link);
 
-    fs.rmdirSync(target);
+    fs.rmSync(target, { recursive: true, force: true });
     await packageTree.initialize();
     expect(packageTree.getPackageFiles("package-a", ["**/*"])).not.toContain(link);
   });

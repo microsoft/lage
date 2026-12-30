@@ -9,14 +9,11 @@
   "workspaces": {
     "packages": [
       "packages/*",
-      "release-temp",
       "scripts"
     ]
   },
   "scripts": {
     "api": "yarn lage api",
-    "beachball-auth-helper": "node release-temp/node_modules/beachball/bin/beachball-auth-helper.js",
-    "beachball-v3": "node release-temp/node_modules/beachball/bin/beachball.js",
     "build": "lage transpile types build bundle api",
     "watch": "lage transpile isolatedTypes --no-cache --verbose --unstable-watch",
     "change": "beachball change",
@@ -39,9 +36,9 @@
   },
   "devDependencies": {
     "@jest/globals": "^30.0.0",
-    "@microsoft/esrp-npm-release": "^0.1.4",
-    "@types/node": "^16.18.3",
-    "beachball": "2.66.0",
+    "@microsoft/esrp-npm-release": "^0.1.8",
+    "@types/node": "^24.0.0",
+    "beachball": "3.0.0-alpha.12",
     "dts-bundle-generator": "patch:dts-bundle-generator@npm%3A9.5.1#~/.yarn/patches/dts-bundle-generator-npm-9.5.1-0927b6826f.patch",
     "fast-glob": "3.3.3",
     "husky": "^9.1.5",
@@ -99,6 +96,6 @@
     "*": "prettier --write"
   },
   "engines": {
-    "node": ">=16.14.0"
+    "node": "^24.11.0 || >=26"
   }
 }

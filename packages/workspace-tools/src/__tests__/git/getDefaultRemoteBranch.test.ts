@@ -103,7 +103,7 @@ describe("getDefaultRemoteBranch", () => {
 
     // Combine the error handling tests since this setup is expensive:
     // make ls-remote fail
-    fs.rmdirSync(remoteDir, { recursive: true });
+    fs.rmSync(remoteDir, { recursive: true, force: true });
     // allowed in permissive mode
     expect(getDefaultRemoteBranch({ cwd })).toBe("foo/bar");
     // in strict mode, it throws if ls-remote fails

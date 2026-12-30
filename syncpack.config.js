@@ -11,11 +11,6 @@ const config = {
       packages: ["**"],
       specifierTypes: ["workspace-protocol"],
     },
-    {
-      label: "temporary Beachball v3 release tooling",
-      dependencies: ["beachball"],
-      packages: ["@lage-run/release-temp"],
-    },
   ],
   semverGroups: [
     {

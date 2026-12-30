@@ -7,7 +7,7 @@ steps:
     retryCountOnTaskFailure: 1
     inputs:
       version: $(nodeVersion).x
-      checkLatest: false
+      checkLatest: true
 
   - script: |
       git config user.name "OGX bot"
