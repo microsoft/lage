@@ -35,8 +35,11 @@ for (const { triple, suffix } of nativeTargets) {
       expect(Array.isArray(manifest.files)).toBe(true);
       expect(manifest.files.length).toBeGreaterThan(0);
       const included = manifest.files.flatMap((pattern) => {
-        const matched = fastGlob.sync(pattern, { cwd: targetPackageDir });
-        expect(matched.length).toBeGreaterThan(0);
+        const matched = fastGlob.sync(pattern, { cwd: targetPackageDir, onlyFiles: false });
+        // The single-target matrix checks bindings; the assembled matrix also requires notices.
+        if (!requestedTarget) {
+          expect(matched.length).toBeGreaterThan(0);
+        }
         return matched;
       });
       const built = fastGlob.sync("*.node", { cwd: targetPackageDir });

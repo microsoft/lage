@@ -81,10 +81,16 @@ const config = {
       // Real workers load compiled dependencies outside Jest's source mappings.
       dependsOn: ["build", "^^transpile"],
     },
-    "glob-hasher#build": {
+    "glob-hasher#notices": {
       type: rustTargetType,
       dependsOn: [],
-      inputs: ["src/**/*", "Cargo.lock", "*.toml", "*.rs", "package.json"],
+      inputs: ["Cargo.lock", "*.toml"],
+      outputs: ["LICENSE", "NOTICE", "rust-licenses/**/*"],
+    },
+    "glob-hasher#build": {
+      type: rustTargetType,
+      dependsOn: ["notices"],
+      inputs: ["src/**/*", "Cargo.lock", "*.toml", "*.rs", "package.json", "NOTICE"],
       outputs: ["glob-hasher.*.node", "index.js", "index.d.ts", "temp/**/*"],
     },
     "glob-hasher#test": {
@@ -98,8 +104,8 @@ const config = {
     ...Object.fromEntries(
       nativeTargets.map(({ suffix }) => [
         `glob-hasher-${suffix}#build`,
-        // This is not a cycle since glob-hasher#build has dependsOn: []
-        { type: "npmScript", dependsOn: ["glob-hasher#build"], outputs: ["*.node"] },
+        // Native prerequisites do not depend on the platform packages.
+        { type: "npmScript", dependsOn: ["glob-hasher#build"], outputs: ["*.node", "LICENSE", "NOTICE", "rust-licenses/**/*"] },
       ])
     ),
     "@lage-run/e2e-tests#test": {
@@ -126,6 +132,7 @@ const config = {
       ".swcrc",
       "beachball.config.js",
       "lage.config.js",
+      "/LICENSE",
       "/package.json",
       "scripts/**/*",
       "yarn.lock",

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import execa from "execa";
 import { mockCIEnv } from "../isCI.js";
 import { nativeTargets, hostTarget } from "../rust/constants.js";
 import { copyBinding, syncGeneratedBindings, assembleArtifacts } from "../commands/rust.js";
@@ -17,19 +18,18 @@ function createFixture(): string {
   roots.push(root);
   const wrapper = path.join(root, "packages/glob-hasher");
   fs.mkdirSync(wrapper, { recursive: true });
-  fs.writeFileSync(
-    path.join(wrapper, "package.json"),
-    JSON.stringify({
-      name: "glob-hasher",
-      optionalDependencies: Object.fromEntries(nativeTargets.map(({ suffix }) => [`glob-hasher-${suffix}`, "workspace:*"])),
-    })
-  );
+  fs.writeFileSync(path.join(root, "LICENSE"), "project license");
+  fs.writeFileSync(path.join(wrapper, "NOTICE"), "dependency notices");
+  fs.mkdirSync(path.join(wrapper, "rust-licenses/licenses"), { recursive: true });
+  fs.writeFileSync(path.join(wrapper, "rust-licenses/COPYRIGHT-library.html"), "<html>Rust notices</html>\r\n");
+  fs.writeFileSync(path.join(wrapper, "rust-licenses/licenses/MIT.txt"), "Rust MIT license\r\n");
+  fs.copyFileSync(path.resolve(__dirname, "../../packages/glob-hasher/package.json"), path.join(wrapper, "package.json"));
   for (const { suffix } of nativeTargets) {
     const directory = path.join(root, "packages/glob-hasher-native", `glob-hasher-${suffix}`);
     fs.mkdirSync(directory, { recursive: true });
-    fs.writeFileSync(
-      path.join(directory, "package.json"),
-      JSON.stringify({ name: `glob-hasher-${suffix}`, main: `glob-hasher.${suffix}.node`, files: ["*.node"] })
+    fs.copyFileSync(
+      path.resolve(__dirname, "../../packages/glob-hasher-native", `glob-hasher-${suffix}`, "package.json"),
+      path.join(directory, "package.json")
     );
     fs.writeFileSync(path.join(wrapper, `glob-hasher.${suffix}.node`), `binding for ${suffix}`);
   }
@@ -50,6 +50,43 @@ describe("native binding copies", () => {
     const directory = path.join(root, "packages/glob-hasher-native", `glob-hasher-${suffix}`);
     expect(copyBinding(directory, root)).toBe(true);
     expect(fs.readFileSync(path.join(directory, `glob-hasher.${suffix}.node`), "utf8")).toBe(`binding for ${suffix}`);
+    expect(fs.readFileSync(path.join(directory, "LICENSE"), "utf8")).toBe("project license");
+    expect(fs.readFileSync(path.join(directory, "NOTICE"), "utf8")).toBe("dependency notices");
+    expect(fs.readFileSync(path.join(directory, "rust-licenses/COPYRIGHT-library.html"), "utf8")).toBe("<html>Rust notices</html>\r\n");
+    expect(fs.readFileSync(path.join(directory, "rust-licenses/licenses/MIT.txt"), "utf8")).toBe("Rust MIT license\r\n");
+  });
+
+  it("copies only the binding without requiring notices for the independent native matrix", () => {
+    const root = createFixture();
+    const { suffix } = nativeTargets[0];
+    const directory = path.join(root, "packages/glob-hasher-native", `glob-hasher-${suffix}`);
+    fs.rmSync(path.join(root, "LICENSE"));
+    fs.rmSync(path.join(root, "packages/glob-hasher/NOTICE"));
+    fs.rmSync(path.join(root, "packages/glob-hasher/rust-licenses"), { recursive: true });
+    expect(copyBinding(directory, root, true)).toBe(true);
+    expect(fs.readFileSync(path.join(directory, `glob-hasher.${suffix}.node`), "utf8")).toBe(`binding for ${suffix}`);
+    expect(fs.readdirSync(directory).sort()).toEqual([`glob-hasher.${suffix}.node`, "package.json"]);
+  });
+
+  it("writes only inside the current platform package", () => {
+    const root = createFixture();
+    const directory = path.join(root, "packages/glob-hasher-native", `glob-hasher-${nativeTargets[0].suffix}`);
+    const copy = jest.spyOn(fs, "copyFileSync");
+    const copyTree = jest.spyOn(fs, "cpSync");
+    expect(copyBinding(directory, root)).toBe(true);
+    for (const [, destination] of [...copy.mock.calls, ...copyTree.mock.calls]) {
+      const relative = path.relative(directory, String(destination));
+      expect(path.isAbsolute(relative)).toBe(false);
+      expect(relative.split(path.sep)).not.toContain("..");
+    }
+  });
+
+  it.each(["NOTICE", "rust-licenses"])("rejects a built package without %s", (filename) => {
+    const root = createFixture();
+    const directory = path.join(root, "packages/glob-hasher-native", `glob-hasher-${nativeTargets[0].suffix}`);
+    fs.rmSync(path.join(root, "packages/glob-hasher", filename), { recursive: true });
+    expect(() => copyBinding(directory, root)).toThrow(/ENOENT/);
+    expect(fs.existsSync(path.join(directory, `glob-hasher.${nativeTargets[0].suffix}.node`))).toBe(false);
   });
 
   it.each([
@@ -142,6 +179,39 @@ describe("native host targets", () => {
 });
 
 describe("native build artifacts", () => {
+  it("generates and caches license notices before compiling native bindings", () => {
+    const { pipeline } = jest.requireActual<{
+      pipeline: Record<string, { dependsOn: string[]; inputs: string[]; outputs: string[] }>;
+    }>("../../lage.config.js");
+    expect(pipeline["glob-hasher#build"].dependsOn).toContain("notices");
+    expect(pipeline["glob-hasher#notices"]).toMatchObject({
+      dependsOn: [],
+      inputs: ["Cargo.lock", "*.toml"],
+      outputs: ["LICENSE", "NOTICE", "rust-licenses/**/*"],
+    });
+    for (const { suffix } of nativeTargets) {
+      expect(pipeline[`glob-hasher-${suffix}#build`].outputs).toEqual(expect.arrayContaining(["LICENSE", "NOTICE", "rust-licenses/**/*"]));
+    }
+  });
+
+  it.each(["glob-hasher", ...nativeTargets.map(({ suffix }) => `glob-hasher-${suffix}`)])(
+    "includes project, dependency, and Rust notices in the %s npm tarball",
+    (name) => {
+      const root = createFixture();
+      const directory = name === "glob-hasher" ? path.join(root, "packages", name) : path.join(root, "packages/glob-hasher-native", name);
+      if (name === "glob-hasher") {
+        fs.copyFileSync(path.join(root, "LICENSE"), path.join(directory, "LICENSE"));
+      } else {
+        copyBinding(directory, root);
+      }
+      const { stdout } = execa.sync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: directory });
+      const [archive] = JSON.parse(stdout) as { files: { path: string }[] }[];
+      expect(archive.files.map((file) => file.path)).toEqual(
+        expect.arrayContaining(["LICENSE", "NOTICE", "rust-licenses/COPYRIGHT-library.html", "rust-licenses/licenses/MIT.txt"])
+      );
+    }
+  );
+
   it("keeps NAPI targets and optional dependency names aligned", () => {
     const root = path.resolve(__dirname, "../..");
     const wrapper = JSON.parse(fs.readFileSync(path.join(root, "packages/glob-hasher/package.json"), "utf8"));
@@ -163,6 +233,10 @@ describe("native build artifacts", () => {
   it("assembles all supported targets into nested platform packages and restores the host binding", () => {
     const root = createFixture();
     const artifacts = path.join(root, "artifacts");
+    const notices = path.join(artifacts, "glob-hasher-notices");
+    fs.mkdirSync(notices, { recursive: true });
+    fs.copyFileSync(path.join(root, "packages/glob-hasher/NOTICE"), path.join(notices, "NOTICE"));
+    fs.cpSync(path.join(root, "packages/glob-hasher/rust-licenses"), path.join(notices, "rust-licenses"), { recursive: true });
     for (const { triple, suffix } of nativeTargets) {
       const directory = path.join(artifacts, `glob-hasher-${triple}`);
       fs.mkdirSync(directory, { recursive: true });
@@ -170,11 +244,18 @@ describe("native build artifacts", () => {
     }
     const hostBinding = path.join(root, "packages/glob-hasher", `glob-hasher.${hostTarget().suffix}.node`);
     fs.rmSync(hostBinding);
+    fs.rmSync(path.join(root, "packages/glob-hasher/NOTICE"));
+    fs.rmSync(path.join(root, "packages/glob-hasher/rust-licenses"), { recursive: true });
     assembleArtifacts(root, artifacts);
     expect(fs.readFileSync(hostBinding, "utf8")).toBe(`binding for ${hostTarget().suffix}`);
+    expect(fs.readFileSync(path.join(root, "packages/glob-hasher/LICENSE"), "utf8")).toBe("project license");
     for (const { suffix } of nativeTargets) {
       const directory = path.join(root, "packages/glob-hasher-native", `glob-hasher-${suffix}`);
       expect(fs.readFileSync(path.join(directory, `glob-hasher.${suffix}.node`), "utf8")).toBe(`binding for ${suffix}`);
+      expect(fs.readFileSync(path.join(directory, "LICENSE"), "utf8")).toBe("project license");
+      expect(fs.readFileSync(path.join(directory, "NOTICE"), "utf8")).toBe("dependency notices");
+      expect(fs.readFileSync(path.join(directory, "rust-licenses/COPYRIGHT-library.html"), "utf8")).toBe("<html>Rust notices</html>\r\n");
+      expect(fs.readFileSync(path.join(directory, "rust-licenses/licenses/MIT.txt"), "utf8")).toBe("Rust MIT license\r\n");
     }
   });
 

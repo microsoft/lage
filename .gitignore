@@ -17,8 +17,10 @@ temp
 /packages/glob-hasher/target/
 /packages/glob-hasher/LICENSE
 /packages/glob-hasher/NOTICE
+/packages/glob-hasher/rust-licenses/
 /packages/glob-hasher-native/*/LICENSE
 /packages/glob-hasher-native/*/NOTICE
+/packages/glob-hasher-native/*/rust-licenses/
 .claude/settings.local.json
 *.tsbuildinfo
 *.tmp.*
