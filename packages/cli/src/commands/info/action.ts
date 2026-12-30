@@ -246,7 +246,7 @@ function generateCommand(params: GeneratePackageTaskParams) {
     }
 
     const npmClient = config.npmClient ?? "npm";
-    return [npmClient, ...getNpmArgs(target.task, taskArgs)];
+    return [npmClient, ...getNpmArgs(npmClient, target.task, taskArgs)];
   }
 
   if (target.type === builtInTargetTypes.worker && shouldRunWorkersAsService(options)) {
@@ -286,7 +286,10 @@ function getWorkingDirectory(target: Target) {
   return workingDirectory;
 }
 
-function getNpmArgs(task: string, taskTargs: string[]) {
-  const extraArgs = taskTargs != undefined && taskTargs.length > 0 ? ["--", ...taskTargs] : [];
-  return ["run", task, ...extraArgs];
+/** Get the arguments for running a script. (Keep this in sync with `NpmScriptRunner` in `@lage-run/runners`.) */
+function getNpmArgs(npmClient: ConfigOptions["npmClient"], task: string, taskArgs: string[]) {
+  // npm needs "--" before script arguments, and yarn 1 needs it if they contain another "--".
+  // Otherwise it's omitted because yarn 2+ and pnpm 7+ pass it on to the script.
+  const needsSeparator = npmClient === "npm" ? taskArgs.length > 0 : npmClient === "yarn" && taskArgs.includes("--");
+  return ["run", task, ...(needsSeparator ? ["--"] : []), ...taskArgs];
 }

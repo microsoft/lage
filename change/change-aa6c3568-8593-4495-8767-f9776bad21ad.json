@@ -1,0 +1,18 @@
+{
+  "changes": [
+    {
+      "packageName": "@lage-run/runners",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "When running package scripts with yarn or pnpm, don't add an extra `--` before the script arguments (yarn still gets it if the arguments contain another `--`)",
+      "email": "97141225+MAmmaadTehseen@users.noreply.github.com"
+    },
+    {
+      "packageName": "@lage-run/cli",
+      "type": "patch",
+      "dependentChangeType": "patch",
+      "comment": "In `lage info` output for yarn or pnpm, don't add an extra `--` before the script arguments (yarn still gets it if the arguments contain another `--`)",
+      "email": "97141225+MAmmaadTehseen@users.noreply.github.com"
+    }
+  ]
+}
