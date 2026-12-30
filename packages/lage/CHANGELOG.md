@@ -1,8 +1,27 @@
 # Change Log - lage
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 2.17.3
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- `workspace-tools`
+  - Fix `getFullBranchRef` returning the wrong ref when another branch ends with the same name (such as `user/feature` for `feature`)
+  - Fix `fetchRemote` failing when `options` are specified
+  - Fix `getPackagesByFiles` matching files in folders whose names start with a package folder name (such as `packages/app-assets` for a package at `packages/app`)
+  - Return non-ASCII file paths unquoted from git change and file listing helpers, so changed packages are detected correctly
+- `@lage-run/target-graph`
+  - Preserve task dependencies across consecutive no-op tasks. (145515129+Boulea7@users.noreply.github.com)
+  - Run global targets whose scripts are defined only in the root package.json. (145515129+Boulea7@users.noreply.github.com)
+- `@lage-run/runners`
+  - When running package scripts with yarn or pnpm, don't add an extra `--` before the script arguments (yarn still gets it if the arguments contain another `--`) (97141225+MAmmaadTehseen@users.noreply.github.com)
+- `@lage-run/cli`
+  - In `lage info` output for yarn or pnpm, don't add an extra `--` before the script arguments (yarn still gets it if the arguments contain another `--`) (97141225+MAmmaadTehseen@users.noreply.github.com)
 
 ## 2.17.2
 

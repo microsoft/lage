@@ -2,6 +2,26 @@
   "name": "@lage-run/runners",
   "entries": [
     {
+      "date": "Wed, 30 Dec 2026 05:19:29 GMT",
+      "version": "1.4.18",
+      "tag": "@lage-run/runners_v1.4.18",
+      "comments": {
+        "patch": [
+          {
+            "author": "97141225+MAmmaadTehseen@users.noreply.github.com",
+            "package": "@lage-run/runners",
+            "commit": "d4284101c72f7c605d07b02f5afdadbf28d019c6",
+            "comment": "When running package scripts with yarn or pnpm, don't add an extra `--` before the script arguments (yarn still gets it if the arguments contain another `--`)"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/runners",
+            "comment": "Bump @lage-run/target-graph to v0.15.15"
+          }
+        ]
+      }
+    },
+    {
       "date": "Thu, 17 Dec 2026 20:09:40 GMT",
       "version": "1.4.17",
       "tag": "@lage-run/runners_v1.4.17",

@@ -1,8 +1,17 @@
 # Change Log - @lage-run/reporters
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.10.1
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- Bump @lage-run/scheduler-types to v0.4.16
+- Bump @lage-run/target-graph to v0.15.15
 
 ## 1.10.0
 

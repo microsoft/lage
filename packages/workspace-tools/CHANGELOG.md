@@ -1,8 +1,19 @@
 # Change Log - workspace-tools
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.42.5
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- Fix `getFullBranchRef` returning the wrong ref when another branch ends with the same name (such as `user/feature` for `feature`)
+- Fix `fetchRemote` failing when `options` are specified
+- Fix `getPackagesByFiles` matching files in folders whose names start with a package folder name (such as `packages/app-assets` for a package at `packages/app`)
+- Return non-ASCII file paths unquoted from git change and file listing helpers, so changed packages are detected correctly
 
 ## 0.42.4
 

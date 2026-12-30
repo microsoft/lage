@@ -2,6 +2,39 @@
   "name": "workspace-tools",
   "entries": [
     {
+      "date": "Wed, 30 Dec 2026 05:19:29 GMT",
+      "version": "0.42.5",
+      "tag": "workspace-tools_v0.42.5",
+      "comments": {
+        "patch": [
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "f5ea81f968028723c69d483a5843121ecfe8a855",
+            "comment": "Fix `getFullBranchRef` returning the wrong ref when another branch ends with the same name (such as `user/feature` for `feature`)"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "5f443cabb9d55d551a38f633b2035ea7b07dff37",
+            "comment": "Fix `fetchRemote` failing when `options` are specified"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "2a382bcb333aa2bedc0cf6e581e897ed18d1318f",
+            "comment": "Fix `getPackagesByFiles` matching files in folders whose names start with a package folder name (such as `packages/app-assets` for a package at `packages/app`)"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "35eafeca8f08971b22da98d1eaa51edd8d66e378",
+            "comment": "Return non-ASCII file paths unquoted from git change and file listing helpers, so changed packages are detected correctly"
+          }
+        ]
+      }
+    },
+    {
       "date": "Thu, 17 Dec 2026 20:09:40 GMT",
       "version": "0.42.4",
       "tag": "workspace-tools_v0.42.4",

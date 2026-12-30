@@ -2,6 +2,25 @@
   "name": "@lage-run/reporters",
   "entries": [
     {
+      "date": "Wed, 30 Dec 2026 05:19:29 GMT",
+      "version": "1.10.1",
+      "tag": "@lage-run/reporters_v1.10.1",
+      "comments": {
+        "patch": [
+          {
+            "author": "beachball",
+            "package": "@lage-run/reporters",
+            "comment": "Bump @lage-run/scheduler-types to v0.4.16"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/reporters",
+            "comment": "Bump @lage-run/target-graph to v0.15.15"
+          }
+        ]
+      }
+    },
+    {
       "date": "Thu, 17 Dec 2026 20:09:40 GMT",
       "version": "1.10.0",
       "tag": "@lage-run/reporters_v1.10.0",

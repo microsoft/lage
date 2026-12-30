@@ -1,8 +1,16 @@
 # Change Log - @lage-run/grapher
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.2.35
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- Bump workspace-tools to v0.42.5
 
 ## 0.2.34
 

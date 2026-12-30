@@ -1,8 +1,18 @@
 # Change Log - @lage-run/target-graph
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.15.15
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- Preserve task dependencies across consecutive no-op tasks. (145515129+Boulea7@users.noreply.github.com)
+- Run global targets whose scripts are defined only in the root package.json. (145515129+Boulea7@users.noreply.github.com)
+- Bump workspace-tools to v0.42.5
 
 ## 0.15.14
 

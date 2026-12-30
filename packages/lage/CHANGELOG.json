@@ -2,6 +2,63 @@
   "name": "lage",
   "entries": [
     {
+      "date": "Wed, 30 Dec 2026 05:19:29 GMT",
+      "version": "2.17.3",
+      "tag": "lage_v2.17.3",
+      "comments": {
+        "patch": [
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "f5ea81f968028723c69d483a5843121ecfe8a855",
+            "comment": "Fix `getFullBranchRef` returning the wrong ref when another branch ends with the same name (such as `user/feature` for `feature`)"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "5f443cabb9d55d551a38f633b2035ea7b07dff37",
+            "comment": "Fix `fetchRemote` failing when `options` are specified"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "2a382bcb333aa2bedc0cf6e581e897ed18d1318f",
+            "comment": "Fix `getPackagesByFiles` matching files in folders whose names start with a package folder name (such as `packages/app-assets` for a package at `packages/app`)"
+          },
+          {
+            "author": "email not defined",
+            "package": "workspace-tools",
+            "commit": "35eafeca8f08971b22da98d1eaa51edd8d66e378",
+            "comment": "Return non-ASCII file paths unquoted from git change and file listing helpers, so changed packages are detected correctly"
+          },
+          {
+            "author": "145515129+Boulea7@users.noreply.github.com",
+            "package": "@lage-run/target-graph",
+            "commit": "5cc6e820fa008f8e1cc903f8f565a72cacd4c4d2",
+            "comment": "Preserve task dependencies across consecutive no-op tasks."
+          },
+          {
+            "author": "145515129+Boulea7@users.noreply.github.com",
+            "package": "@lage-run/target-graph",
+            "commit": "d6091e38648ae75e1fafe9c3a7b8619677f2d8db",
+            "comment": "Run global targets whose scripts are defined only in the root package.json."
+          },
+          {
+            "author": "97141225+MAmmaadTehseen@users.noreply.github.com",
+            "package": "@lage-run/runners",
+            "commit": "d4284101c72f7c605d07b02f5afdadbf28d019c6",
+            "comment": "When running package scripts with yarn or pnpm, don't add an extra `--` before the script arguments (yarn still gets it if the arguments contain another `--`)"
+          },
+          {
+            "author": "97141225+MAmmaadTehseen@users.noreply.github.com",
+            "package": "@lage-run/cli",
+            "commit": "d4284101c72f7c605d07b02f5afdadbf28d019c6",
+            "comment": "In `lage info` output for yarn or pnpm, don't add an extra `--` before the script arguments (yarn still gets it if the arguments contain another `--`)"
+          }
+        ]
+      }
+    },
+    {
       "date": "Thu, 17 Dec 2026 20:09:40 GMT",
       "version": "2.17.2",
       "tag": "lage_v2.17.2",

@@ -1,8 +1,18 @@
 # Change Log - @lage-run/hasher
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.11.2
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- Bump @lage-run/target-graph to v0.15.15
+- Bump backfill-hasher to v6.7.17
+- Bump workspace-tools to v0.42.5
 
 ## 1.11.1
 

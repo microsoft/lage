@@ -2,6 +2,50 @@
   "name": "@lage-run/scheduler",
   "entries": [
     {
+      "date": "Wed, 30 Dec 2026 05:19:29 GMT",
+      "version": "1.6.18",
+      "tag": "@lage-run/scheduler_v1.6.18",
+      "comments": {
+        "patch": [
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/cache to v1.6.11"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/config to v0.9.20"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/hasher to v1.11.2"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/reporters to v1.10.1"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/runners to v1.4.18"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/target-graph to v0.15.15"
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/scheduler",
+            "comment": "Bump @lage-run/scheduler-types to v0.4.16"
+          }
+        ]
+      }
+    },
+    {
       "date": "Thu, 17 Dec 2026 20:09:40 GMT",
       "version": "1.6.17",
       "tag": "@lage-run/scheduler_v1.6.17",

@@ -2,6 +2,32 @@
   "name": "@lage-run/target-graph",
   "entries": [
     {
+      "date": "Wed, 30 Dec 2026 05:19:29 GMT",
+      "version": "0.15.15",
+      "tag": "@lage-run/target-graph_v0.15.15",
+      "comments": {
+        "patch": [
+          {
+            "author": "145515129+Boulea7@users.noreply.github.com",
+            "package": "@lage-run/target-graph",
+            "commit": "5cc6e820fa008f8e1cc903f8f565a72cacd4c4d2",
+            "comment": "Preserve task dependencies across consecutive no-op tasks."
+          },
+          {
+            "author": "145515129+Boulea7@users.noreply.github.com",
+            "package": "@lage-run/target-graph",
+            "commit": "d6091e38648ae75e1fafe9c3a7b8619677f2d8db",
+            "comment": "Run global targets whose scripts are defined only in the root package.json."
+          },
+          {
+            "author": "beachball",
+            "package": "@lage-run/target-graph",
+            "comment": "Bump workspace-tools to v0.42.5"
+          }
+        ]
+      }
+    },
+    {
       "date": "Thu, 17 Dec 2026 20:09:40 GMT",
       "version": "0.15.14",
       "tag": "@lage-run/target-graph_v0.15.14",

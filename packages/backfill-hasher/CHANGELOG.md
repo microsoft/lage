@@ -1,8 +1,16 @@
 # Change Log - backfill-hasher
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 6.7.17
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- Bump workspace-tools to v0.42.5
 
 ## 6.7.16
 

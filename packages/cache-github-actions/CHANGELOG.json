@@ -2,6 +2,20 @@
   "name": "@lage-run/cache-github-actions",
   "entries": [
     {
+      "date": "Wed, 30 Dec 2026 05:19:29 GMT",
+      "version": "0.1.46",
+      "tag": "@lage-run/cache-github-actions_v0.1.46",
+      "comments": {
+        "patch": [
+          {
+            "author": "beachball",
+            "package": "@lage-run/cache-github-actions",
+            "comment": "Bump workspace-tools to v0.42.5"
+          }
+        ]
+      }
+    },
+    {
       "date": "Thu, 17 Dec 2026 20:09:40 GMT",
       "version": "0.1.45",
       "tag": "@lage-run/cache-github-actions_v0.1.45",

@@ -2,6 +2,20 @@
   "name": "backfill-hasher",
   "entries": [
     {
+      "date": "Wed, 30 Dec 2026 05:19:29 GMT",
+      "version": "6.7.17",
+      "tag": "backfill-hasher_v6.7.17",
+      "comments": {
+        "patch": [
+          {
+            "author": "beachball",
+            "package": "backfill-hasher",
+            "comment": "Bump workspace-tools to v0.42.5"
+          }
+        ]
+      }
+    },
+    {
       "date": "Thu, 17 Dec 2026 20:09:40 GMT",
       "version": "6.7.16",
       "tag": "backfill-hasher_v6.7.16",

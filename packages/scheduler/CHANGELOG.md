@@ -1,8 +1,22 @@
 # Change Log - @lage-run/scheduler
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.6.18
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- Bump @lage-run/cache to v1.6.11
+- Bump @lage-run/config to v0.9.20
+- Bump @lage-run/hasher to v1.11.2
+- Bump @lage-run/reporters to v1.10.1
+- Bump @lage-run/runners to v1.4.18
+- Bump @lage-run/target-graph to v0.15.15
+- Bump @lage-run/scheduler-types to v0.4.16
 
 ## 1.6.17
 

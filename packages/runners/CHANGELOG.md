@@ -1,8 +1,17 @@
 # Change Log - @lage-run/runners
 
-<!-- This log was last generated on Thu, 17 Dec 2026 20:09:40 GMT and should not be manually modified. -->
+<!-- This log was last generated on Wed, 30 Dec 2026 05:19:29 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 1.4.18
+
+Wed, 30 Dec 2026 05:19:29 GMT
+
+### Patches
+
+- When running package scripts with yarn or pnpm, don't add an extra `--` before the script arguments (yarn still gets it if the arguments contain another `--`) (97141225+MAmmaadTehseen@users.noreply.github.com)
+- Bump @lage-run/target-graph to v0.15.15
 
 ## 1.4.17
 
