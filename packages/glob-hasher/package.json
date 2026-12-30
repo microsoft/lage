@@ -12,7 +12,10 @@
   "types": "index.d.ts",
   "files": [
     "index.js",
-    "index.d.ts"
+    "index.d.ts",
+    "LICENSE",
+    "NOTICE",
+    "rust-licenses"
   ],
   "engines": {
     "node": ">=22.18.0"
@@ -31,6 +34,7 @@
   },
   "scripts": {
     "build": "monorepo-scripts rust build",
+    "notices": "monorepo-scripts rust notices",
     "test": "yarn run -T jest --runInBand",
     "lint": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings",
     "types": "yarn run -T tsc"

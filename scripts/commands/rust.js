@@ -7,6 +7,7 @@ const path = require("node:path");
 const execa = require("execa");
 const { isCI } = require("../isCI.js");
 const { nativeTargets, hostTarget } = require("../rust/constants.js");
+const { generateNotices } = require("../rust/notices.js");
 
 const repoRoot = path.resolve(__dirname, "../..");
 
@@ -31,16 +32,37 @@ function getTarget(triple) {
 }
 
 /**
+ * Ship the project license and bundled dependency notices with each native package.
+ * @param {string} directory
+ * @param {string} root
+ * @param {string} [noticesDirectory]
+ */
+function stageLicenses(directory, root, noticesDirectory = path.join(root, "packages/glob-hasher")) {
+  for (const source of [path.join(root, "LICENSE"), path.join(noticesDirectory, "NOTICE"), path.join(noticesDirectory, "rust-licenses")]) {
+    const destination = path.join(directory, path.basename(source));
+    if (source !== destination) {
+      fs.cpSync(source, destination, { recursive: true });
+    } else {
+      fs.accessSync(source);
+    }
+  }
+}
+
+/**
  * Copy a platform package's binding from `glob-hasher` if that target has been built.
  * @param {string} directory
  * @param {string} [root]
+ * @param {boolean} [bindingOnly] Skip notice staging for CI's independent native matrix.
  */
-function copyBinding(directory, root = repoRoot) {
+function copyBinding(directory, root = repoRoot, bindingOnly = false) {
   const { main } = JSON.parse(fs.readFileSync(path.join(directory, "package.json"), "utf8"));
   assert(typeof main === "string" && main.endsWith(".node"), "rust copy must run from a native binary package");
   const source = path.join(root, "packages/glob-hasher", main);
   if (!fs.existsSync(source)) {
     return false;
+  }
+  if (!bindingOnly) {
+    stageLicenses(directory, root);
   }
   fs.copyFileSync(source, path.join(directory, main));
   return true;
@@ -60,9 +82,11 @@ function assembleArtifacts(root, source, triples = nativeTargets.map(({ triple }
     return { bytes, suffix };
   });
   const host = hostTarget();
+  stageLicenses(packageDirectory(root, "glob-hasher"), root, path.join(source, "glob-hasher-notices"));
   for (const { bytes, suffix } of artifacts) {
     const filename = `glob-hasher.${suffix}.node`;
     const directory = packageDirectory(root, `glob-hasher-${suffix}`);
+    stageLicenses(directory, root);
     fs.writeFileSync(path.join(directory, filename), bytes);
     if (suffix === host.suffix) {
       // Workspace tests and CLI bundling load the host binding beside the wrapper's loader.
@@ -122,12 +146,20 @@ if (require.main === module) {
       break;
     // copy: copy the current platform package's binding if it exists in the wrapper.
     case "copy":
-      copyBinding(process.cwd());
+      assert(
+        args.length === 0 || (args.length === 1 && args[0] === "--binding-only"),
+        "Usage: monorepo-scripts rust copy [--binding-only]"
+      );
+      copyBinding(process.cwd(), repoRoot, args[0] === "--binding-only");
       break;
     // assemble <directory> [triple]: validate downloaded artifacts and stage all targets, or one target.
     case "assemble":
       assert(args[0], "Usage: monorepo-scripts rust assemble <directory> [triple]");
       assembleArtifacts(repoRoot, path.resolve(args[0]), args[1] ? [args[1]] : undefined);
+      break;
+    case "notices":
+      assert(args.length === 0 || (args.length === 1 && args[0] === "--check"), "Usage: monorepo-scripts rust notices [--check]");
+      generateNotices(repoRoot, args[0] === "--check");
       break;
     default:
       throw new Error(`Invalid command: ${command}`);

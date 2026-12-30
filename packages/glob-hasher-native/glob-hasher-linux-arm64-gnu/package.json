@@ -10,7 +10,10 @@
   "license": "MIT",
   "main": "glob-hasher.linux-arm64-gnu.node",
   "files": [
-    "*.node"
+    "*.node",
+    "LICENSE",
+    "NOTICE",
+    "rust-licenses"
   ],
   "scripts": {
     "build": "monorepo-scripts rust copy"

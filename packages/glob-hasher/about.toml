@@ -1,0 +1,73 @@
+# scripts/rust/notices.js generates this inventory across supported targets and
+# copies the pinned Rust standard-library report and license texts unchanged.
+# These notices can cover components not linked into every binary. Builds stage
+# LICENSE, NOTICE, and rust-licenses/ in wrapper and platform npm packages.
+# Review generated code and bundled native code outside Cargo's graph separately.
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  "BSL-1.0",
+]
+
+# Exclude build/dev dependency edges, but retain transitive normal dependencies.
+# Procedural macros may remain because Cargo classifies them as normal dependencies.
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+ignore-transitive-dependencies = false
+
+# Preserve upstream license texts when automatic detection falls back to canonical text with
+# placeholder copyrights. File paths are relative to the crate root; git paths are relative to
+# the repository root at the crate's published revision.
+[glob-hasher.clarify]
+license = "MIT"
+[[glob-hasher.clarify.files]]
+path = "../../LICENSE"
+checksum = "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+
+[napi.clarify]
+license = "MIT"
+[[napi.clarify.git]]
+path = "LICENSE"
+checksum = "3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215"
+
+[napi-derive.clarify]
+license = "MIT"
+[[napi-derive.clarify.git]]
+path = "LICENSE"
+checksum = "3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215"
+
+[napi-derive-backend.clarify]
+license = "MIT"
+[[napi-derive-backend.clarify.git]]
+path = "LICENSE"
+checksum = "3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215"
+
+[napi-sys.clarify]
+license = "MIT"
+[[napi-sys.clarify.git]]
+path = "LICENSE"
+checksum = "3f1ce66533302df3a32edbfdfc0b78f0dd34659e4c1f5817162e5ea3c2297215"
+
+[windows-link.clarify]
+license = "MIT"
+[[windows-link.clarify.git]]
+path = "license-mit"
+checksum = "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+
+[windows-sys.clarify]
+license = "MIT"
+[[windows-sys.clarify.git]]
+path = "license-mit"
+checksum = "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+
+# This license file contains BSD-3-Clause terms plus MIT-covered SIMD code.
+[sha1_smol.clarify]
+license = "BSD-3-Clause AND MIT"
+[[sha1_smol.clarify.files]]
+path = "LICENSE"
+checksum = "282a21b0710441c364025461a447362daf18f5798a7b72ae2f801a2aa536da51"

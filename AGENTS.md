@@ -61,6 +61,14 @@ Native builds do not cross-compile missing platforms. For declaration checks, us
 - Run direct Cargo commands from `packages/glob-hasher/`; its `rust-toolchain.toml` selects the compiler and components.
 - Use `SKIP_RUST=1` only when native binaries are already available. It skips Rust builds and lint; Jest tests still run.
 
+### Native license notices
+
+Install notice prerequisites outside Lage: from `packages/glob-hasher`, run `rustup component add rust-docs` and `cargo install cargo-about --locked --version 0.9.3 --features cli,ureq/rustls`. The task verifies the pinned generator version but does not install tools.
+
+Lage runs `glob-hasher#notices` before the native build. It generates `LICENSE`, Cargo dependency `NOTICE`, and unchanged upstream standard-library notices under `rust-licenses/` in the wrapper package. Each platform's build copies these into its own package; Lage tasks must only write within their current package. After changing Cargo dependencies, features, supported targets, or the Rust toolchain, run `yarn lage build --to 'glob-hasher*'` and review the generated notices. Do not edit them manually. `yarn workspace glob-hasher notices --check` verifies existing outputs without rewriting them. `SKIP_RUST=1` also skips notice generation; CI generates a shared notice artifact in parallel with native builds, then combines both in the build matrix. The native matrix copies bindings with `--binding-only`; notice files are required and checked after assembly.
+
+See comments in `packages/glob-hasher/about.toml` for inventory scope and license-text clarification requirements.
+
 ## Coding patterns
 
 Code must work on Windows, Mac, and Linux.
