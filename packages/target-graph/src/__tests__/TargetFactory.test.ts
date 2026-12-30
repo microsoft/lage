@@ -82,10 +82,24 @@ describe("TargetFactory", () => {
       resolve,
     });
 
-    const target = factory.createPackageTarget("root", "test", {
+    const target = factory.createGlobalTarget("#test", {
       dependsOn: ["^test"],
     });
 
     expect(target.type).toBe("npmScript");
+  });
+
+  it("infers a script defined only at the root for global targets, without changing package targets", () => {
+    const factory = new TargetFactory({
+      // Use this package's own package.json as a root with a build script.
+      root: path.resolve(__dirname, "../.."),
+      packageInfos: makePackages({ a: { test: "echo test" } }),
+      resolve,
+    });
+
+    expect(factory.createGlobalTarget("#build", {}).type).toBe("npmScript");
+    expect(factory.createGlobalTarget("//#build", {}).type).toBe("npmScript");
+    expect(factory.createGlobalTarget("#build", { type: "noop" }).type).toBe("noop");
+    expect(factory.createPackageTarget("a", "build", {}).type).toBe("noop");
   });
 });
