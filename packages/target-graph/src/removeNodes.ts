@@ -25,7 +25,8 @@ export async function removeNodes(dag: Target[], shouldDelete: (node: Target) =>
   // Update dependencies of remaining nodes
   for (const node of nodeMap.values()) {
     const newDependencies = new Set(node.dependencies);
-    for (const depId of node.dependencies) {
+    // Set iteration also visits newly added dependencies, so consecutive removed nodes are expanded once each.
+    for (const depId of newDependencies) {
       if (additionalDependencies.has(depId)) {
         additionalDependencies.get(depId)!.forEach((subDepId) => newDependencies.add(subDepId));
       }
