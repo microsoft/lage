@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "backfill",
+      "type": "none",
+      "dependentChangeType": "none",
+      "comment": "Clarify in the readme that only the `backfill` CLI loads `.env`",
+      "email": "97141225+MAmmaadTehseen@users.noreply.github.com"
+    }
+  ]
+}
