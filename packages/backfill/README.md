@@ -174,9 +174,11 @@ export type Config = {
 
 ### Environment variables
 
-You can override configuration with environment variables. Backfill will also
-look for a `.env`-file in the root of your repository, and load those into the
-environment. This can be useful when you don't want to commit keys and secrets
+You can override configuration with environment variables. The `backfill` CLI
+will also look for a `.env`-file in the root of your repository, and load those
+into the environment. (`lage` does not do this: see its
+[remote cache guide](https://microsoft.github.io/lage/docs/guides/remote-cache)
+for how to load a `.env` file.) This can be useful when you don't want to commit keys and secrets
 to your remote cache, or if you want to commit a read-only cache access key in
 the repo and override with a write and read access key in the PR build, for
 instance.
